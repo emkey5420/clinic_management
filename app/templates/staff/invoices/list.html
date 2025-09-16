@@ -1,0 +1,163 @@
+{% extends "staff/base.html" %}
+
+{% block title %}Quản lý Hóa đơn{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-receipt"></i> Quản lý Hóa đơn</h2>
+        <div class="d-flex gap-2">
+            <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#filterModal">
+                <i class="bi bi-funnel"></i> Lọc
+            </button>
+            <a href="{{ url_for('staff.invoices') }}" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-clockwise"></i>
+            </a>
+        </div>
+    </div>
+
+    <!-- Filter Modal -->
+    <div class="modal fade" id="filterModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-funnel"></i> Lọc hóa đơn</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form method="get" id="filterForm">
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label">Trạng thái</label>
+                            <select name="status" class="form-select">
+                                <option value="all">Tất cả</option>
+                                <option value="pending" {% if request.args.get('status') == 'pending' %}selected{% endif %}>Chờ thanh toán</option>
+                                <option value="partial" {% if request.args.get('status') == 'partial' %}selected{% endif %}>Thanh toán một phần</option>
+                                <option value="paid" {% if request.args.get('status') == 'paid' %}selected{% endif %}>Đã thanh toán</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Từ ngày</label>
+                            <input type="date" name="date_from" class="form-control" value="{{ request.args.get('date_from', '') }}">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Đến ngày</label>
+                            <input type="date" name="date_to" class="form-control" value="{{ request.args.get('date_to', '') }}">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Tìm kiếm</label>
+                            <input type="text" name="search" class="form-control" placeholder="Mã hóa đơn, tên bệnh nhân..."
+                                   value="{{ request.args.get('search', '') }}">
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                        <button type="submit" class="btn btn-primary">Áp dụng</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Invoices Table -->
+    <div class="card">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Mã HĐ</th>
+                            <th>Bệnh nhân</th>
+                            <th>Ngày tạo</th>
+                            <th class="text-end">Tổng tiền</th>
+                            <th class="text-end">Đã thanh toán</th>
+                            <th>Trạng thái</th>
+                            <th>Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for invoice in invoices.items %}
+                        <tr>
+                            <td>{{ invoice.code }}</td>
+                            <td>
+                                {% if invoice.record.patient %}
+                                    {{ invoice.record.patient.full_name }}
+                                {% else %}
+                                    Không có thông tin
+                                {% endif %}
+                            </td>
+                            <td>{{ invoice.created_at.strftime('%d/%m/%Y') }}</td>
+                            <td class="text-end">{{ "{:,.0f}".format(invoice.total_amount) }} VND</td>
+                            <td class="text-end">{{ "{:,.0f}".format(invoice.paid_amount) }} VND</td>
+                            <td>
+                                {% if invoice.payment_status == 'paid' %}
+                                    <span class="badge bg-success">Đã thanh toán</span>
+                                {% elif invoice.payment_status == 'partial' %}
+                                    <span class="badge bg-warning text-dark">Thanh toán một phần</span>
+                                {% else %}
+                                    <span class="badge bg-danger">Chờ thanh toán</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="d-flex gap-2">
+                                    <a href="{{ url_for('staff.invoice_detail', invoice_id=invoice.id) }}"
+                                       class="btn btn-sm btn-outline-primary" title="Xem chi tiết">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                    {% if invoice.payment_status != 'paid' %}
+                                    <a href="{{ url_for('staff.invoice_detail', invoice_id=invoice.id) }}#payment"
+                                       class="btn btn-sm btn-outline-success" title="Thanh toán">
+                                        <i class="bi bi-cash"></i>
+                                    </a>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="7" class="text-center py-4">Không tìm thấy hóa đơn nào</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            {% if invoices.pages > 1 %}
+            <nav aria-label="Page navigation" class="mt-4">
+                <ul class="pagination justify-content-center">
+                    {% if invoices.has_prev %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('staff.invoices', page=invoices.prev_num, **request.args) }}">
+                            <i class="bi bi-chevron-left"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+
+                    {% for page_num in invoices.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=3) %}
+                        {% if page_num %}
+                            <li class="page-item {% if page_num == invoices.page %}active{% endif %}">
+                                <a class="page-link" href="{{ url_for('staff.invoices', page=page_num, **request.args) }}">
+                                    {{ page_num }}
+                                </a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled">
+                                <span class="page-link">...</span>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if invoices.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('staff.invoices', page=invoices.next_num, **request.args) }}">
+                            <i class="bi bi-chevron-right"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

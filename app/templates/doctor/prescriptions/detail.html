@@ -1,0 +1,242 @@
+{% extends "doctor/base.html" %}
+
+{% block title %}Đơn thuốc #{{ prescription.code }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .prescription-container {
+        width: 148mm; /* Khổ A5 */
+        min-height: 210mm;
+        margin: auto;
+        padding: 10mm;
+        background: white;
+        font-family: Arial, sans-serif;
+        font-size: 13px;
+        color: #000;
+    }
+    /* Header */
+    .header {
+        display: flex;
+        align-items: center;
+        margin-bottom: 10px;
+    }
+    .header-logo img {
+        width: 60px;
+        height: auto;
+        margin-right: 8px;
+    }
+    .header-text h4 {
+        margin: 0;
+        font-size: 14px;
+        font-weight: bold;
+    }
+    .header-text h5 {
+        margin: 0;
+        font-size: 13px;
+        font-weight: normal;
+    }
+    .header-text div {
+        font-size: 11px;
+    }
+    /* Title */
+    .prescription-title {
+        text-align: center;
+        font-weight: bold;
+        font-size: 23px;
+        margin: 20px 0 16px 0;
+        text-transform: uppercase;
+    }
+    /* Patient Info */
+    .patient-info {
+        margin-bottom: 10px;
+        font-size: 13px;
+    }
+    .info-row {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 3px;
+    }
+    .info-row div {
+
+    }
+    .info-row div + div {
+        margin-left: 10px;
+    }
+    /* Table */
+    table.medicine-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 10px;
+        font-size: 12px;
+    }
+    table.medicine-table th, table.medicine-table td {
+        border: 1px solid #000;
+        padding: 5px;
+        vertical-align: top;
+    }
+    table.medicine-table th {
+        text-align: center;
+        background: #f9f9f9;
+    }
+    table.medicine-table td:nth-child(1),
+    table.medicine-table td:nth-child(3),
+    table.medicine-table td:nth-child(4) {
+        text-align: center;
+    }
+    .medicine-instructions {
+        font-style: italic;
+        font-size: 11px;
+    }
+    /* Footer */
+    .footer {
+        margin-top: 15px;
+        font-size: 12px;
+    }
+    .doctor-notes {
+        margin-top: 4px;
+        font-style: italic;
+    }
+    /* Signature */
+    .signature {
+        margin-top: 30px;
+        font-size: 12px;
+        text-align: right
+    }
+    .signature-date {
+        margin-right: 30px;
+    }
+    .signature-doctor {
+        margin-top: 25px;
+        margin-right: 30px; /* cùng lề với ngày */
+        text-align: right;
+    }
+    @media print {
+        body * {
+            visibility: hidden;
+        }
+        .prescription-container, .prescription-container * {
+            visibility: visible;
+        }
+        .prescription-container {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            margin: 0;
+            padding: 10mm;
+        }
+        .print-button {
+            display: none;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<button class="btn btn-sm btn-outline-success" onclick="window.print()">
+        <i class="bi bi-printer"></i> In
+    </button>
+<div class="content-container p-3">
+    <div class="prescription-container">
+        <!-- Header -->
+        <div class="header">
+            <div class="header-logo">
+                <img src="{{ url_for('static', filename='images/medicare_logo.png') }}" alt="Logo">
+            </div>
+            <div class="header-text">
+                <h4>SỞ Y TẾ THÀNH PHỐ HỒ CHÍ MINH</h4>
+                <h5>TRUNG TÂM Y TẾ QUẬN 1</h5>
+                <div>Mã bệnh án: {{ prescription.record_id }}</div>
+                <div>Mã đơn thuốc: {{ prescription.code }}</div>
+            </div>
+        </div>
+
+        <!-- Title -->
+        <div class="prescription-title">
+            ĐƠN THUỐC <br>
+            <small>{% if prescription.record.patient.insurance_number %} (BHYT (80%) - QL4) {% endif %}</small>
+        </div>
+
+        <!-- Patient Info -->
+        <div class="patient-info">
+            <div class="info-row">
+                <div><strong>Họ và tên:</strong> {{ prescription.record.patient.full_name }}</div>
+                <div><strong>Tuổi:</strong> {{ patient_age }}</div>
+                <div><strong>Giới tính:</strong> {{ 'Nam' if prescription.record.patient.gender == 'male' else 'Nữ' if prescription.record.patient.gender == 'female' else 'Khác' }}</div>
+            </div>
+            <div class="info-row">
+                <div><strong>Địa chỉ:</strong> {{ prescription.record.patient.address }}</div>
+            </div>
+            <div class="info-row">
+                <div><strong>Đối tượng:</strong>{% if prescription.record.patient.insurance_number %} BHYT (80%) - QL4 {% else %}Không bảo hiểm y tế{% endif %}</div>
+                <div style="margin-right:55px"><strong>Số BHYT:</strong> {{ prescription.record.patient.insurance_number or '' }}</div>
+                <div></div>
+            </div>
+            <div class="info-row">
+                <div><strong>Chẩn đoán:</strong> {{ prescription.record.diagnosis }}</div>
+            </div>
+        </div>
+
+        <!-- Medicine Table -->
+        <table class="medicine-table">
+            <thead>
+                <tr>
+                    <th>STT</th>
+                    <th>Tên thuốc/hàm lượng</th>
+                    <th>ĐVT</th>
+                    <th>Số lượng</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for detail in prescription.details %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    <td>
+                        {{ detail.medicine.name }}
+                        {% if detail.medicine.ingredient %}
+                        <div class="medicine-instructions">({{ detail.medicine.ingredient }})</div>
+                        {% endif %}
+                    </td>
+                    <td>{{ detail.medicine.unit }}</td>
+                    <td>{{ detail.quantity }}</td>
+                </tr>
+                <tr>
+                    <td colspan="4" class="medicine-instructions">
+                        <strong>Uống:</strong>
+                        {% if detail.morning_dose %}Sáng {{ detail.morning_dose }}, {% endif %}
+                        {% if detail.afternoon_dose %}Trưa {{ detail.afternoon_dose }}, {% endif %}
+                        {% if detail.evening_dose %}Chiều {{ detail.evening_dose }}, {% endif %}
+                        {% if detail.night_dose %}Tối {{ detail.night_dose }}{% endif %}
+                        {% if detail.note %} (Ghi chú:  {{ detail.note }}){% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <!-- Footer -->
+        <div class="footer">
+            <div><strong>Cộng khoản:</strong> {{ prescription.details|length }}</div>
+            <div class="doctor-notes">
+                <p>Bệnh nhân đi khám lần sau xin mang theo đơn này!</p>
+                {% if prescription.note %}
+                <p><strong>Lời dặn của bác sĩ:</strong> {{ prescription.note }}</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Signature -->
+        <div class="signature">
+            <div class="signature-date">
+                <div  >Ngày {{ prescription.created_at.strftime('%d/%m/%Y') }}<br></div>
+                <strong style="margin-right:7px">Bác sĩ điều trị</strong>
+            </div>
+            <div class="signature-doctor">
+                <br>{{ current_user.profile.full_name }}
+            </div>
+        </div>
+    </div>
+
+
+</div>
+{% endblock %}

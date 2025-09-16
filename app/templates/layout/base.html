@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/medicare_logo.png') }}">
+    <title>MediCare Hospital - Advanced Healthcare Solutions</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script type="module" src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="font-sans">
+
+{% block header %}
+{% include 'layout/header.html' %}
+{% endblock %}
+<!-- Flash Messages -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div id="flash-container" class="fixed top-[8rem] left-1/2 transform -translate-x-1/2 z-50 w-full max-w-md px-4">
+      {% for category, message in messages %}
+        <div class="flash-message flex items-start justify-between transition-opacity duration-1000 ease-in-out
+                    bg-{{ 'red' if category=='error' else 'green' if category=='success' else 'blue' }}-100
+                    border border-{{ 'red' if category=='danger' else 'green' if category=='success' else 'blue' }}-400
+                    text-{{ 'red' if category=='danger' else 'green' if category=='success' else 'blue' }}-700
+                    px-4 py-3 rounded relative shadow mb-4"
+             role="alert">
+          <span class="block sm:inline font-medium">{{ message }}</span>
+          <button class="ml-4 text-xl leading-none hover:text-black close-flash" aria-label="Close">&times;</button>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}
+
+
+
+{% block content required %}
+
+{% endblock %}
+
+
+
+
+{% block footer %}
+{% include 'layout/footer.html' %}
+{% endblock %}
+</body>
+
+</html>

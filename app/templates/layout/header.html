@@ -1,0 +1,138 @@
+<!-- Top Bar -->
+<div class="bg-blue-900 text-white py-2 px-4">
+    <div class="container mx-auto flex justify-between items-center">
+        <div class="flex space-x-4">
+            <div class="flex items-center">
+                <i class="fas fa-phone-alt mr-2"></i>
+                <span>Emergency: 115</span>
+            </div>
+            <div class="flex items-center">
+                <i class="fas fa-envelope mr-2"></i>
+                <span>medicarepro@clinic.com</span>
+            </div>
+        </div>
+        <div class="flex space-x-4">
+            <a class="hover:text-blue-200" href="#"><i class="fab fa-facebook-f"></i></a>
+            <a class="hover:text-blue-200" href="#"><i class="fab fa-twitter"></i></a>
+            <a class="hover:text-blue-200" href="#"><i class="fab fa-instagram"></i></a>
+            <a class="hover:text-blue-200" href="#"><i class="fab fa-linkedin-in"></i></a>
+        </div>
+    </div>
+</div>
+
+<!-- Navigation -->
+<nav class="bg-white shadow-md sticky top-0 z-50">
+    <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+
+        <div class="flex items-center">
+
+
+            <a href="/" class="flex items-center">
+                <img src="{{ url_for('static', filename='images/medicare_logo.png') }}"
+                     alt="MediCare Pro Logo"
+                     class="h-16 w-auto">
+
+            </a>
+        </div>
+
+        <div class="hidden md:flex space-x-8">
+            <a class="text-blue-900 font-medium hover:text-blue-700" href="/">Home</a>
+            <a class="text-gray-600 hover:text-blue-700" href="#">About Us</a>
+            <a class="text-gray-600 hover:text-blue-700" href="#">Departments</a>
+            <a class="text-gray-600 hover:text-blue-700" href="#">Doctors</a>
+            <a class="text-gray-600 hover:text-blue-700" href="#">Services</a>
+            <a class="text-gray-600 hover:text-blue-700" href="#">Contact</a>
+        </div>
+
+        <div class="hidden md:flex items-center space-x-4">
+            {% if current_user.is_authenticated %}
+            <div class="dropdown">
+                <div class="flex items-center space-x-2 cursor-pointer">
+                    <img src="{{ current_user.profile.avatar or url_for('static', filename='images/default-avatar.png') }}"
+                         class="w-8 h-8 rounded-full object-cover border-2 border-blue-600">
+                    <span class="font-medium">{{ current_user.username }}</span>
+                    <i class="fas fa-chevron-down text-sm"></i>
+                </div>
+                <div class="dropdown-content">
+                    <a href="/user/profile" class="dropdown-item">
+                        <i class="fas fa-user"></i>
+                        <span>Hồ sơ</span>
+                    </a>
+                    <a href="/settings" class="dropdown-item">
+                        <i class="fas fa-cog"></i>
+                        <span>Cài đặt</span>
+                    </a>
+                    <div class="dropdown-divider"></div>
+                    <a href="{{ url_for('auth.logout') }}" class="dropdown-item text-red-600 hover:text-red-700">
+                        <i class="fas fa-sign-out-alt"></i>
+                        <span>Đăng xuất</span>
+                    </a>
+                </div>
+            </div>
+            {% else %}
+            <a href="{{ url_for('auth.login', next=request.path) }}">
+                <button class="text-blue-900 hover:text-blue-700 font-medium">
+                    <i class="fas fa-sign-in-alt mr-1"></i> Login
+                </button>
+            </a>
+            {% endif %}
+
+            <a href="{{ url_for('appointments.book_appointment') }}">
+                <button class="bg-gradient-to-r from-blue-600 to-blue-800 hover:from-blue-700 hover:to-blue-900 text-white px-6 py-2 rounded-full font-medium transition-all duration-300 shadow-lg hover:shadow-xl">
+                    <i class="fas fa-calendar-check mr-2"></i> Book Appointment
+                </button>
+            </a>
+        </div>
+
+        <button class="md:hidden text-gray-600" id="mobile-menu-button">
+            <i class="fas fa-bars text-2xl"></i>
+        </button>
+    </div>
+
+    <!-- Mobile Menu -->
+    <div class="hidden md:hidden bg-white py-2 px-4 shadow-lg" id="mobile-menu">
+        <a class="block py-2 text-blue-900 font-medium" href="#">Home</a>
+        <a class="block py-2 text-gray-600 hover:text-blue-700" href="#">About Us</a>
+        <a class="block py-2 text-gray-600 hover:text-blue-700" href="#">Departments</a>
+        <a class="block py-2 text-gray-600 hover:text-blue-700" href="#">Doctors</a>
+        <a class="block py-2 text-gray-600 hover:text-blue-700" href="#">Services</a>
+        <a class="block py-2 text-gray-600 hover:text-blue-700" href="#">Contact</a>
+        {% if current_user %}
+        <div class="dropdown">
+            <div class="flex items-center space-x-2 cursor-pointer py-2">
+                <img src="{{ current_user.avatar or url_for('static', filename='images/default-avatar.png') }}"
+                     class="w-8 h-8 rounded-full object-cover border-2 border-blue-600">
+                <span class="font-medium">{{ current_user.username }}</span>
+                <i class="fas fa-chevron-down text-sm"></i>
+            </div>
+            <div class="dropdown-content">
+                <a href="/profile" class="dropdown-item">
+                    <i class="fas fa-user"></i>
+                    <span>Hồ sơ</span>
+                </a>
+                <a href="/settings" class="dropdown-item">
+                    <i class="fas fa-cog"></i>
+                    <span>Cài đặt</span>
+                </a>
+                <div class="dropdown-divider"></div>
+                <a href="{{ url_for('auth.logout') }}" class="dropdown-item text-red-600 hover:text-red-700">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Đăng xuất</span>
+                </a>
+            </div>
+        </div>
+        {% else %}
+        <a href="{{ url_for('auth.login') }}">
+            <button class="text-blue-900 hover:text-blue-700 font-medium">
+                <i class="fas fa-sign-in-alt mr-1"></i> Login
+            </button>
+        </a>
+        {% endif %}
+
+
+        <button class="w-full bg-blue-700 hover:bg-blue-800 text-white px-6 py-2 rounded-full font-medium mt-2 mb-2">
+            Book Appointment
+        </button>
+    </div>
+</nav>
+

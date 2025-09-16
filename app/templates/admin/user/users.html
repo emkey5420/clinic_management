@@ -1,0 +1,201 @@
+{% extends "admin/base.html" %}
+
+{% block title %}Quản lý Người dùng - MediCare Pro{% endblock %}
+
+{% block content %}
+<div class="p-6">
+    <div class="flex items-center justify-between mb-6">
+        <h2 class="text-2xl font-bold text-gray-800">Quản lý Người dùng</h2>
+        <div class="flex items-center space-x-4">
+            <div class="relative">
+                <select id="roleFilter" class="px-4 py-2 pr-8 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                    <option value="">Tất cả vai trò</option>
+                    <option value="admin">Quản trị viên</option>
+                    <option value="doctor">Bác sĩ</option>
+                    <option value="staff">Nhân viên</option>
+                    <option value="patient">Bệnh nhân</option>
+                </select>
+            </div>
+            <div class="relative">
+                <input type="text" id="searchInput" placeholder="Tìm kiếm người dùng..." 
+                       class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 w-64">
+                <i data-lucide="search" class="w-4 h-4 absolute right-3 top-3 text-gray-400"></i>
+            </div>
+            <a href="{{ url_for('admin.add_user') }}"
+           class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors flex items-center space-x-2">
+            <i data-lucide="user-plus" class="w-4 h-4"></i>
+            <span>Thêm người dùng</span>
+        </a>
+        </div>
+    </div>
+
+    <div class="bg-white rounded-lg shadow overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Người dùng</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vai trò</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Liên hệ</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Trạng thái</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Ngày tạo</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    {% for user in users.items %}
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="flex items-center">
+                                <div class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center mr-3">
+                                    <span class="text-blue-600 font-medium text-sm">
+                                        {{ user.profile.full_name[0] if user.profile and user.profile.full_name else user.username[0] }}
+                                    </span>
+                                </div>
+                                <div>
+                                    <div class="text-sm font-medium text-gray-900">
+                                        {{ user.profile.full_name if user.profile and user.profile.full_name else user.username }}
+                                    </div>
+                                    <div class="text-sm text-gray-500">{{ user.username }}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <span class="px-2 py-1 text-xs font-medium rounded-full 
+                                {% if user.role == 'admin' %}bg-purple-100 text-purple-800
+                                {% elif user.role == 'doctor' %}bg-blue-100 text-blue-800
+                                {% elif user.role == 'staff' %}bg-green-100 text-green-800
+                                {% else %}bg-gray-100 text-gray-800{% endif %}">
+                                {% if user.role == 'admin' %}Quản trị viên
+                                {% elif user.role == 'doctor' %}Bác sĩ
+                                {% elif user.role == 'staff' %}Nhân viên
+                                {% else %}Bệnh nhân{% endif %}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="text-sm text-gray-900">{{ user.email }}</div>
+                            <div class="text-sm text-gray-500">{{ user.phone }}</div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <span class="px-2 py-1 text-xs font-medium rounded-full 
+                                {% if user.is_active %}bg-green-100 text-green-800{% else %}bg-red-100 text-red-800{% endif %}">
+                                {{ 'Đang hoạt động' if user.is_active else 'Vô hiệu hóa' }}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                            {{ user.created_at.strftime('%d/%m/%Y') }}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                            <button onclick="toggleUserStatus({{ user.id }}, {{ user.is_active|lower }})" 
+                                    class="text-{% if user.is_active %}red{% else %}green{% endif %}-600 hover:text-{% if user.is_active %}red{% else %}green{% endif %}-800 mr-3">
+                                {{ 'Vô hiệu hóa' if user.is_active else 'Kích hoạt' }}
+                            </button>
+                            <a href="#" class="text-blue-600 hover:text-blue-800">Chi tiết</a>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="px-6 py-4 text-center text-sm text-gray-500">
+                            Không có người dùng nào được tìm thấy.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Pagination -->
+        {% if users.pages > 1 %}
+        <div class="bg-white px-6 py-3 border-t border-gray-200">
+            <div class="flex items-center justify-between">
+                <div class="text-sm text-gray-700">
+                    Hiển thị <span class="font-medium">{{ users.first }}</span> đến 
+                    <span class="font-medium">{{ users.last }}</span> của 
+                    <span class="font-medium">{{ users.total }}</span> kết quả
+                </div>
+                <div class="flex space-x-2">
+                    {% if users.has_prev %}
+                    <a href="{{ url_for('admin.user_management', page=users.prev_num, search=request.args.get('search', ''), role=request.args.get('role', '')) }}"
+                       class="px-3 py-1 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50">
+                        Trước
+                    </a>
+                    {% endif %}
+                    
+                    {% for page_num in users.iter_pages() %}
+                        {% if page_num %}
+                            {% if page_num == users.page %}
+                            <span class="px-3 py-1 border border-blue-500 rounded-md text-sm font-medium text-white bg-blue-500">
+                                {{ page_num }}
+                            </span>
+                            {% else %}
+                            <a href="{{ url_for('admin.user_management', page=page_num, search=request.args.get('search', ''), role=request.args.get('role', '')) }}"
+                               class="px-3 py-1 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50">
+                                {{ page_num }}
+                            </a>
+                            {% endif %}
+                        {% else %}
+                            <span class="px-3 py-1">...</span>
+                        {% endif %}
+                    {% endfor %}
+                    
+                    {% if users.has_next %}
+                    <a href="{{ url_for('admin.user_management', page=users.next_num, search=request.args.get('search', ''), role=request.args.get('role', '')) }}"
+                       class="px-3 py-1 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50">
+                        Sau
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+function toggleUserStatus(userId, isCurrentlyActive) {
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
+    if (confirm(`Bạn có chắc chắn muốn ${isCurrentlyActive ? 'vô hiệu hóa' : 'kích hoạt'} người dùng này?`)) {
+        fetch(`/admin/users/${userId}/toggle-status`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert(data.message);
+                location.reload();
+            } else {
+                alert(data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Có lỗi xảy ra khi thực hiện thao tác');
+        });
+    }
+}
+
+// Tìm kiếm và lọc
+document.getElementById('searchInput').addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') {
+        const searchValue = this.value;
+        const roleValue = document.getElementById('roleFilter').value;
+        window.location.href = `{{ url_for('admin.user_management') }}?search=${encodeURIComponent(searchValue)}&role=${roleValue}`;
+    }
+});
+
+document.getElementById('roleFilter').addEventListener('change', function() {
+    const searchValue = document.getElementById('searchInput').value;
+    const roleValue = this.value;
+    window.location.href = `{{ url_for('admin.user_management') }}?search=${encodeURIComponent(searchValue)}&role=${roleValue}`;
+});
+
+// Khởi tạo giá trị filter từ URL params
+const urlParams = new URLSearchParams(window.location.search);
+document.getElementById('searchInput').value = urlParams.get('search') || '';
+document.getElementById('roleFilter').value = urlParams.get('role') || '';
+</script>
+{% endblock %}

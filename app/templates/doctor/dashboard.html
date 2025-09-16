@@ -1,0 +1,119 @@
+{% extends "doctor/base.html" %}
+
+{% block title %}Bác sĩ - Dashboard{% endblock %}
+
+{% block content %}
+<div class="dashboard-header">
+    <h2><i class="bi bi-speedometer2"></i> Dashboard</h2>
+    <p class="text-muted">Tổng quan hoạt động</p>
+</div>
+
+<div class="row mb-4">
+    <!-- Thống kê nhanh -->
+    <div class="col-md-3">
+        <div class="card stat-card">
+            <div class="card-body">
+                <h5 class="card-title">Lịch hôm nay</h5>
+                <h2 class="stat-number">{{ stats.total or 0 }}</h2>
+                <div class="stat-details">
+                    <span class="text-success">{{ stats.completed or 0 }} hoàn thành</span>
+                    <span class="text-primary">{{ stats.confirmed or 0 }} đã xác nhận</span>
+                    <span class="text-warning">{{ stats.pending or 0 }} đang chờ</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Thống kê bệnh nhân -->
+    <div class="col-md-3">
+        <div class="card stat-card">
+            <div class="card-body">
+                <h5 class="card-title">Bệnh nhân</h5>
+                <h2 class="stat-number">{{ patient_stats.total_patients or 0 }}</h2>
+                <p class="stat-details">Tổng số bệnh nhân</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Thống kê hồ sơ -->
+    <div class="col-md-3">
+        <div class="card stat-card">
+            <div class="card-body">
+                <h5 class="card-title">Hồ sơ</h5>
+                <h2 class="stat-number">{{ patient_stats.total_records or 0 }}</h2>
+                <p class="stat-details">Tổng số hồ sơ</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Có thể thêm thống kê khác nếu cần -->
+    <div class="col-md-3">
+        <div class="card stat-card">
+            <div class="card-body">
+                <h5 class="card-title">Tuần này</h5>
+                <h2 class="stat-number">{{ today_appointments|length }}</h2>
+                <p class="stat-details">Lịch hẹn hôm nay</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Lịch hẹn hôm nay -->
+<div class="card mb-4">
+    <div class="card-header">
+        <h5><i class="bi bi-calendar-check"></i> Lịch hẹn hôm nay</h5>
+    </div>
+    <div class="card-body">
+        {% if today_appointments %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Thời gian</th>
+                        <th>Bệnh nhân</th>
+                        <th>Số điện thoại</th>
+                        <th>Trạng thái</th>
+                        <th>Hành động</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for app in today_appointments %}
+                    <tr>
+                        <td>{{ app.start_time.strftime('%H:%M') }} - {{ app.end_time.strftime('%H:%M') }}</td>
+                        <td>{{ app.patient.full_name }}</td>
+                        <td>{{ app.patient.phone if app.patient.phone else '---' }}</td>
+                        <td>
+                            <span class="badge
+
+                                {% if app.status == 'completed' %}bg-success
+                                {% elif app.status == 'confirmed' %}bg-primary
+                                {% elif app.status == 'pending' %}bg-warning
+                                {% elif app.status == 'cancelled' %}bg-danger
+                                {% else %}bg-secondary{% endif %}">
+                                {% if app.status == 'completed' %}Đã hoàn thành
+                                {% elif app.status == 'confirmed' %}Đã xác nhận
+                                {% elif app.status == 'pending' %}Chờ xác nhận
+                                {% elif app.status == 'cancelled' %}Đã hủy
+                                {% else %}{{ app.status }}{% endif %}
+
+
+
+                            </span>
+                        </td>
+                        <td>
+                            <a href="{{ url_for('doctor.appointment_detail', appointment_id=app.id) }}"
+                               class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-eye"></i> Xem
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="alert alert-info">Không có lịch hẹn nào hôm nay</div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,104 @@
+{% extends "doctor/base.html" %}
+
+{% block title %}Bác sĩ - Quản lý bệnh nhân{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-people"></i> Quản lý bệnh nhân</h2>
+    <div class="d-flex">
+        <form class="d-flex me-2" method="GET" action="{{ url_for('doctor.patients') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+            <input class="form-control me-2" type="search" name="search" placeholder="Tìm bệnh nhân..."
+                   value="{{ search if search }}">
+            <button class="btn btn-outline-secondary" type="submit">
+                <i class="bi bi-search"></i>
+            </button>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        {% if patients.items %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                <tr>
+                    <th>Họ tên</th>
+                    <th>Giới tính</th>
+                    <th>Ngày sinh</th>
+                    <th>Số điện thoại</th>
+                    <th>Số lần khám</th>
+                    <th>Lần khám gần nhất</th>
+                    <th>Hành động</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for row in patients.items %}
+                {% if row.visit_count > 0 %}
+                <tr>
+                    <td>{{ row.PatientProfile.full_name }}</td>
+                    <td>{{ 'Nam' if row.PatientProfile.gender == 'male' else 'Nữ' if row.PatientProfile.gender ==
+                        'female' else 'Khác' }}
+                    </td>
+                    <td>{{ row.PatientProfile.dob.strftime('%d/%m/%Y') if row.PatientProfile.dob else '---' }}</td>
+                    <td>{{ row.PatientProfile.phone }}</td>
+                    <td>{{ row.visit_count }}</td>
+                    <td>
+                        {% if row.last_visit %}
+                        {{ row.last_visit.strftime('%d/%m/%Y') }}
+                        {% else %}
+                        Chưa khám
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="{{ url_for('doctor.patient_detail', patient_id=row.PatientProfile.id) }}"
+                           class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-eye"></i> Xem
+                        </a>
+                    </td>
+                </tr>
+                {% endif %}
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        <nav aria-label="Page navigation">
+            <ul class="pagination justify-content-center">
+                {% if patients.has_prev %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('doctor.patients', page=patients.prev_num, search=search) }}">
+                        &laquo;
+                    </a>
+                </li>
+                {% endif %}
+
+                {% for num in patients.iter_pages() %}
+                {% if num %}
+                <li class="page-item {% if num == patients.page %}active{% endif %}">
+                    <a class="page-link" href="{{ url_for('doctor.patients', page=num, search=search) }}">
+                        {{ num }}
+                    </a>
+                </li>
+                {% else %}
+                <li class="page-item disabled"><span class="page-link">...</span></li>
+                {% endif %}
+                {% endfor %}
+
+                {% if patients.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('doctor.patients', page=patients.next_num, search=search) }}">
+                        &raquo;
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% else %}
+        <div class="alert alert-info">Không tìm thấy bệnh nhân nào</div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

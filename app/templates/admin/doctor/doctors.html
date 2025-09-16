@@ -1,0 +1,189 @@
+{% extends "admin/base.html" %}
+
+{% block title %}Quản lý Bác sĩ - MediCare Pro{% endblock %}
+
+{% block content %}
+<div class="p-6">
+    <div class="flex items-center justify-between mb-6">
+        <h2 class="text-2xl font-bold text-gray-800">Quản lý Bác sĩ</h2>
+        <div class="flex items-center space-x-4">
+            <div class="relative">
+                <input type="text" id="searchInput" placeholder="Tìm kiếm bác sĩ..."
+                       class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 w-64"
+                       value="{{ search }}">
+                <i data-lucide="search" class="w-4 h-4 absolute right-3 top-3 text-gray-400"></i>
+            </div>
+            <a href="{{ url_for('admin.add_user') }}"
+               class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors flex items-center space-x-2">
+                <i data-lucide="user-plus" class="w-4 h-4"></i>
+                <span>Thêm bác sĩ</span>
+            </a>
+        </div>
+    </div>
+
+    <div class="bg-white rounded-lg shadow overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead class="bg-gray-50">
+                <tr>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Bác sĩ
+                    </th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Chuyên
+                        môn
+                    </th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Liên hệ
+                    </th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Trạng
+                        thái
+                    </th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Số cuộc
+                        hẹn
+                    </th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Thao
+                        tác
+                    </th>
+                </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                {% for doctor in doctors.items %}
+                <tr class="hover:bg-gray-50">
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="flex items-center">
+                            <div class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center mr-3">
+                                    <span class="text-blue-600 font-medium text-sm">
+                                        {{ doctor.profile.full_name[0] if doctor.profile and doctor.profile.full_name else doctor.username[0] }}
+                                    </span>
+                            </div>
+                            <div>
+                                <div class="text-sm font-medium text-gray-900">
+                                    {{ doctor.profile.full_name if doctor.profile and doctor.profile.full_name else
+                                    doctor.username }}
+                                </div>
+                                <div class="text-sm text-gray-500">{{ doctor.username }}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+    {% if doctor.doctor_specialties %}
+        {{ doctor.doctor_specialties | map(attribute='specialty.name') | join(', ') }}
+    {% else %}
+        Chưa cập nhật
+    {% endif %}
+</td>
+
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm text-gray-900">{{ doctor.email }}</div>
+                        <div class="text-sm text-gray-500">{{ doctor.phone }}</div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                            <span class="px-2 py-1 text-xs font-medium rounded-full 
+                                {% if doctor.is_active %}bg-green-100 text-green-800{% else %}bg-red-100 text-red-800{% endif %}">
+                                {{ 'Đang hoạt động' if doctor.is_active else 'Vô hiệu hóa' }}
+                            </span>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                        {{ doctor_appointment_counts[doctor.id] }}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                        <a href="{{ url_for('admin.doctor_detail', doctor_id=doctor.id) }}"
+                           class="text-blue-600 hover:text-blue-800 mr-3">Xem chi tiết</a>
+                        <button onclick="toggleUserStatus({{ doctor.id }}, {{ doctor.is_active|lower }})"
+                                class="text-{% if doctor.is_active %}red{% else %}green{% endif %}-600 hover:text-{% if doctor.is_active %}red{% else %}green{% endif %}-800">
+                            {{ 'Vô hiệu hóa' if doctor.is_active else 'Kích hoạt' }}
+                        </button>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6" class="px-6 py-4 text-center text-sm text-gray-500">
+                        Không có bác sĩ nào được tìm thấy.
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        {% if doctors.pages > 1 %}
+        <div class="bg-white px-6 py-3 border-t border-gray-200">
+            <div class="flex items-center justify-between">
+                <div class="text-sm text-gray-700">
+                    Hiển thị <span class="font-medium">{{ doctors.first }}</span> đến
+                    <span class="font-medium">{{ doctors.last }}</span> của
+                    <span class="font-medium">{{ doctors.total }}</span> kết quả
+                </div>
+                <div class="flex space-x-2">
+                    {% if doctors.has_prev %}
+                    <a href="{{ url_for('admin.doctor_management', page=doctors.prev_num, search=search) }}"
+                       class="px-3 py-1 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50">
+                        Trước
+                    </a>
+                    {% endif %}
+
+                    {% for page_num in doctors.iter_pages() %}
+                    {% if page_num %}
+                    {% if page_num == doctors.page %}
+                    <span class="px-3 py-1 border border-blue-500 rounded-md text-sm font-medium text-white bg-blue-500">
+                                {{ page_num }}
+                            </span>
+                    {% else %}
+                    <a href="{{ url_for('admin.doctor_management', page=page_num, search=search) }}"
+                       class="px-3 py-1 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50">
+                        {{ page_num }}
+                    </a>
+                    {% endif %}
+                    {% else %}
+                    <span class="px-3 py-1">...</span>
+                    {% endif %}
+                    {% endfor %}
+
+                    {% if doctors.has_next %}
+                    <a href="{{ url_for('admin.doctor_management', page=doctors.next_num, search=search) }}"
+                       class="px-3 py-1 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50">
+                        Sau
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+    // Tìm kiếm
+    document.getElementById('searchInput').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            const searchValue = this.value;
+            window.location.href = `{{ url_for('admin.doctor_management') }}?search=${encodeURIComponent(searchValue)}`;
+        }
+    });
+
+    function toggleUserStatus(userId, isCurrentlyActive) {
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
+        if (confirm(`Bạn có chắc chắn muốn ${isCurrentlyActive ? 'vô hiệu hóa' : 'kích hoạt'} bác sĩ này?`)) {
+            fetch(`/admin/users/${userId}/toggle-status`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrfToken
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert(data.message);
+                    location.reload();
+                } else {
+                    alert(data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Có lỗi xảy ra khi thực hiện thao tác');
+            });
+        }
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,656 @@
+{% extends "admin/base.html" %}
+
+{% block title %}Báo cáo & Thống kê - MediCare Pro{% endblock %}
+
+{% block content %}
+<div class="p-6">
+    <div class="flex items-center justify-between mb-6">
+        <h2 class="text-2xl font-bold text-gray-800">Báo cáo & Thống kê</h2>
+        <div class="flex items-center space-x-4">
+            <button onclick="exportToExcel()" 
+                    class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-colors flex items-center space-x-2">
+                <i data-lucide="download" class="w-4 h-4"></i>
+                <span>Xuất Excel</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="bg-white rounded-lg shadow p-6 mb-6">
+        <h3 class="text-lg font-semibold text-gray-800 mb-4">Bộ lọc</h3>
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Loại báo cáo</label>
+                <select id="reportType" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <option value="revenue">Doanh thu</option>
+                    <option value="appointments">Cuộc hẹn</option>
+                    <option value="doctors">Bác sĩ</option>
+                    <option value="medicines">Thuốc</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Chu kỳ</label>
+                <select id="period" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <option value="month">Theo tháng</option>
+                    <option value="quarter">Theo quý</option>
+                    <option value="year">Theo năm</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Năm</label>
+                <select id="year" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    {% for y in range(current_year-4, current_year+1) %}
+                    <option value="{{ y }}" {% if y == current_year %}selected{% endif %}>{{ y }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="flex items-end">
+                <button onclick="loadReports()" 
+                        class="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 transition-colors w-full">
+                    Tải báo cáo
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Revenue Report -->
+    <div id="revenueReport" class="report-section">
+        <div class="bg-white rounded-lg shadow p-6 mb-6">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4">Báo cáo Doanh thu</h3>
+            <div class="chart-container" style="height: 300px;">
+                <canvas id="revenueChart"></canvas>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow p-6">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4">Chi tiết Doanh thu</h3>
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead>
+                        <tr class="bg-gray-50">
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Thời gian</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Doanh thu (₫)</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Số hóa đơn</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Tỷ lệ tăng trưởng</th>
+                        </tr>
+                    </thead>
+                    <tbody id="revenueTableBody" class="divide-y divide-gray-200">
+                        <!-- Data will be populated by JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Appointments Report -->
+    <div id="appointmentsReport" class="report-section hidden">
+        <div class="bg-white rounded-lg shadow p-6 mb-6">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4">Báo cáo Cuộc hẹn</h3>
+            <div class="chart-container" style="height: 300px;">
+                <canvas id="appointmentsChart"></canvas>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow p-6">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4">Chi tiết Cuộc hẹn</h3>
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead>
+                        <tr class="bg-gray-50">
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Thời gian</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Tổng số</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Đã hoàn thành</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Tỷ lệ hoàn thành</th>
+                        </tr>
+                    </thead>
+                    <tbody id="appointmentsTableBody" class="divide-y divide-gray-200">
+                        <!-- Data will be populated by JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Doctors Report -->
+    <div id="doctorsReport" class="report-section hidden">
+        <div class="bg-white rounded-lg shadow p-6 mb-6">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4">Top Bác sĩ</h3>
+            <div class="chart-container" style="height: 300px;">
+                <canvas id="doctorsChart"></canvas>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow p-6">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4">Danh sách Bác sĩ</h3>
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead>
+                        <tr class="bg-gray-50">
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Bác sĩ</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Số cuộc hẹn</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Tỷ lệ hoàn thành</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Chuyên khoa</th>
+                        </tr>
+                    </thead>
+                    <tbody id="doctorsTableBody" class="divide-y divide-gray-200">
+                        <!-- Data will be populated by JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Medicine Usage Report -->
+    <div id="medicinesReport" class="report-section hidden">
+        <div class="bg-white rounded-lg shadow p-6 mb-6">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4">Top Thuốc được sử dụng</h3>
+            <div class="chart-container" style="height: 300px;">
+                <canvas id="medicinesChart"></canvas>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow p-6">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4">Danh sách Thuốc</h3>
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead>
+                        <tr class="bg-gray-50">
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Tên thuốc</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Số lượng đã dùng</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Đơn vị</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Tỷ lệ %</th>
+                        </tr>
+                    </thead>
+                    <tbody id="medicinesTableBody" class="divide-y divide-gray-200">
+                        <!-- Data will be populated by JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-6 my-6">
+        <div class="bg-white rounded-lg shadow p-6">
+            <div class="flex items-center">
+                <div class="p-3 bg-blue-100 rounded-full">
+                    <i data-lucide="dollar-sign" class="w-6 h-6 text-blue-600"></i>
+                </div>
+                <div class="ml-4">
+                    <p class="text-sm text-gray-600">Tổng doanh thu</p>
+                    <p class="text-2xl font-bold text-gray-800" id="totalRevenue">0₫</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow p-6">
+            <div class="flex items-center">
+                <div class="p-3 bg-green-100 rounded-full">
+                    <i data-lucide="calendar" class="w-6 h-6 text-green-600"></i>
+                </div>
+                <div class="ml-4">
+                    <p class="text-sm text-gray-600">Tổng cuộc hẹn</p>
+                    <p class="text-2xl font-bold text-gray-800" id="totalAppointments">0</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow p-6">
+            <div class="flex items-center">
+                <div class="p-3 bg-purple-100 rounded-full">
+                    <i data-lucide="users" class="w-6 h-6 text-purple-600"></i>
+                </div>
+                <div class="ml-4">
+                    <p class="text-sm text-gray-600">Bác sĩ hoạt động</p>
+                    <p class="text-2xl font-bold text-gray-800" id="activeDoctors">0</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow p-6">
+            <div class="flex items-center">
+                <div class="p-3 bg-orange-100 rounded-full">
+                    <i data-lucide="pill" class="w-6 h-6 text-orange-600"></i>
+                </div>
+                <div class="ml-4">
+                    <p class="text-sm text-gray-600">Thuốc đã dùng</p>
+                    <p class="text-2xl font-bold text-gray-800" id="totalMedicines">0</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Include Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+<script>
+// Biến toàn cục để lưu trữ charts
+let revenueChart = null;
+let appointmentsChart = null;
+let doctorsChart = null;
+let medicinesChart = null;
+
+const currentYear = new Date().getFullYear();
+
+// Khởi tạo trang
+document.addEventListener('DOMContentLoaded', function() {
+    loadReports();
+    setupEventListeners();
+});
+
+function setupEventListeners() {
+    // Chuyển đổi giữa các loại báo cáo
+    document.getElementById('reportType').addEventListener('change', function() {
+        showReportSection(this.value);
+    });
+}
+
+function showReportSection(type) {
+    // Ẩn tất cả các section
+    document.querySelectorAll('.report-section').forEach(section => {
+        section.classList.add('hidden');
+    });
+    
+    // Hiển thị section được chọn
+    document.getElementById(type + 'Report').classList.remove('hidden');
+}
+
+function loadReports() {
+    const reportType = document.getElementById('reportType').value;
+    const period = document.getElementById('period').value;
+    const year = document.getElementById('year').value;
+
+    showReportSection(reportType);
+
+    // Load dữ liệu cho từng loại báo cáo
+    switch(reportType) {
+        case 'revenue':
+            loadRevenueReport(period, year);
+            break;
+        case 'appointments':
+            loadAppointmentsReport(period, year);
+            break;
+        case 'doctors':
+            loadDoctorsReport();
+            break;
+        case 'medicines':
+            loadMedicinesReport();
+            break;
+    }
+
+    // Load tổng quan
+    loadSummaryStats(year);
+}
+
+async function loadRevenueReport(period, year) {
+    try {
+        const response = await fetch(`/admin/api/reports/revenue?period=${period}&year=${year}`);
+        const data = await response.json();
+
+        // Vẽ biểu đồ
+        drawRevenueChart(data.labels, data.revenue, period);
+
+        // Điền dữ liệu vào bảng
+        populateRevenueTable(data.labels, data.revenue, period);
+
+    } catch (error) {
+        console.error('Error loading revenue report:', error);
+    }
+}
+
+async function loadAppointmentsReport(period, year) {
+    try {
+        const response = await fetch(`/admin/api/reports/appointments?period=${period}&year=${year}`);
+        const data = await response.json();
+
+        // Vẽ biểu đồ
+        drawAppointmentsChart(data.labels, data.appointments, period);
+
+        // Điền dữ liệu vào bảng
+        populateAppointmentsTable(data.labels, data.appointments, period);
+
+    } catch (error) {
+        console.error('Error loading appointments report:', error);
+    }
+}
+
+async function loadDoctorsReport() {
+    try {
+        const response = await fetch('/admin/api/reports/top-doctors?limit=10');
+        const data = await response.json();
+
+        // Vẽ biểu đồ
+        drawDoctorsChart(data);
+
+        // Điền dữ liệu vào bảng
+        populateDoctorsTable(data);
+
+    } catch (error) {
+        console.error('Error loading doctors report:', error);
+    }
+}
+
+async function loadMedicinesReport() {
+    try {
+        const response = await fetch('/admin/api/reports/medicine-usage?limit=10');
+        const data = await response.json();
+
+        // Vẽ biểu đồ
+        drawMedicinesChart(data);
+
+        // Điền dữ liệu vào bảng
+        populateMedicinesTable(data);
+
+    } catch (error) {
+        console.error('Error loading medicines report:', error);
+    }
+}
+
+async function loadSummaryStats(year) {
+    try {
+        console.log('Fetching summary data for year:', year);
+        const response = await fetch(`/admin/api/reports/summary?year=${year}`);
+
+        console.log('Response status:', response.status);
+        console.log('Response headers:', response.headers);
+
+        const responseText = await response.text();
+        console.log('Response text:', responseText);
+
+        // Thử parse JSON
+        const data = JSON.parse(responseText);
+        console.log('Parsed data:', data);
+
+        if (!data.success) {
+            console.error('Server error:', data.message);
+            return;
+        }
+
+        // Cập nhật UI
+        document.getElementById('totalRevenue').textContent = formatCurrency(data.total_revenue);
+        document.getElementById('totalAppointments').textContent = data.total_appointments.toLocaleString();
+        document.getElementById('activeDoctors').textContent = data.active_doctors;
+        document.getElementById('totalMedicines').textContent = data.total_medicines.toLocaleString();
+
+    } catch (error) {
+        console.error('Error loading summary stats:', error);
+        console.error('Error details:', error.message);
+    }
+}
+
+// Các hàm vẽ biểu đồ
+function drawRevenueChart(labels, data, period) {
+    const ctx = document.getElementById('revenueChart').getContext('2d');
+    
+    if (revenueChart) {
+        revenueChart.destroy();
+    }
+
+    revenueChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Doanh thu (₫)',
+                data: data,
+                backgroundColor: 'rgba(54, 162, 235, 0.6)',
+                borderColor: 'rgba(54, 162, 235, 1)',
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(value) {
+                            return value.toLocaleString() + '₫';
+                        }
+                    }
+                }
+            },
+            plugins: {
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return formatCurrency(context.raw);
+                        }
+                    }
+                }
+            }
+        }
+    });
+}
+
+function drawAppointmentsChart(labels, data, period) {
+    const ctx = document.getElementById('appointmentsChart').getContext('2d');
+    
+    if (appointmentsChart) {
+        appointmentsChart.destroy();
+    }
+
+    appointmentsChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Số cuộc hẹn',
+                data: data,
+                backgroundColor: 'rgba(75, 192, 192, 0.2)',
+                borderColor: 'rgba(75, 192, 192, 1)',
+                borderWidth: 2,
+                tension: 0.3,
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+}
+
+function drawDoctorsChart(data) {
+    const ctx = document.getElementById('doctorsChart').getContext('2d');
+    
+    if (doctorsChart) {
+        doctorsChart.destroy();
+    }
+
+    doctorsChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: data.map(item => item.doctor_name),
+            datasets: [{
+                label: 'Số cuộc hẹn',
+                data: data.map(item => item.appointment_count),
+                backgroundColor: 'rgba(153, 102, 255, 0.6)',
+                borderColor: 'rgba(153, 102, 255, 1)',
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            indexAxis: 'y',
+            scales: {
+                x: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+}
+
+function drawMedicinesChart(data) {
+    const ctx = document.getElementById('medicinesChart').getContext('2d');
+    
+    if (medicinesChart) {
+        medicinesChart.destroy();
+    }
+
+    medicinesChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: data.map(item => item.medicine_name),
+            datasets: [{
+                data: data.map(item => item.total_quantity),
+                backgroundColor: [
+                    'rgba(255, 99, 132, 0.6)',
+                    'rgba(54, 162, 235, 0.6)',
+                    'rgba(255, 206, 86, 0.6)',
+                    'rgba(75, 192, 192, 0.6)',
+                    'rgba(153, 102, 255, 0.6)',
+                    'rgba(255, 159, 64, 0.6)'
+                ],
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'right'
+                }
+            }
+        }
+    });
+}
+
+// Các hàm điền dữ liệu vào bảng
+function populateRevenueTable(labels, data, period) {
+    const tbody = document.getElementById('revenueTableBody');
+    tbody.innerHTML = '';
+
+    let total = 0;
+    let previousValue = 0;
+
+    labels.forEach((label, index) => {
+        const value = data[index] || 0;
+        total += value;
+        
+        const growthRate = previousValue ? ((value - previousValue) / previousValue * 100).toFixed(1) : '-';
+        previousValue = value;
+
+        const row = `
+            <tr>
+                <td class="px-6 py-4 whitespace-nowrap">${label}</td>
+                <td class="px-6 py-4 whitespace-nowrap">${formatCurrency(value)}</td>
+                <td class="px-6 py-4 whitespace-nowrap">${Math.round(value / 500000)}</td>
+                <td class="px-6 py-4 whitespace-nowrap ${growthRate > 0 ? 'text-green-600' : growthRate < 0 ? 'text-red-600' : ''}">
+                    ${growthRate}% ${growthRate > 0 ? '↑' : growthRate < 0 ? '↓' : ''}
+                </td>
+            </tr>
+        `;
+        tbody.innerHTML += row;
+    });
+}
+
+function populateAppointmentsTable(labels, data, period) {
+    const tbody = document.getElementById('appointmentsTableBody');
+    tbody.innerHTML = '';
+
+    let total = 0;
+    let completedTotal = 0;
+
+    labels.forEach((label, index) => {
+        const value = data[index] || 0;
+        total += value;
+        const completed = Math.round(value * 0.8); // Giả định 80% hoàn thành
+        completedTotal += completed;
+        const completionRate = ((completed / value) * 100).toFixed(1);
+
+        const row = `
+            <tr>
+                <td class="px-6 py-4 whitespace-nowrap">${label}</td>
+                <td class="px-6 py-4 whitespace-nowrap">${value}</td>
+                <td class="px-6 py-4 whitespace-nowrap">${completed}</td>
+                <td class="px-6 py-4 whitespace-nowrap">${completionRate}%</td>
+            </tr>
+        `;
+        tbody.innerHTML += row;
+    });
+}
+
+function populateDoctorsTable(data) {
+    const tbody = document.getElementById('doctorsTableBody');
+    tbody.innerHTML = '';
+
+    data.forEach((doctor) => {
+        const row = `
+            <tr>
+                <td class="px-6 py-4 whitespace-nowrap">${doctor.doctor_name}</td>
+                <td class="px-6 py-4 whitespace-nowrap">${doctor.appointment_count}</td>
+                <td class="px-6 py-4 whitespace-nowrap">${doctor.completion_rate}%</td>
+                <td class="px-6 py-4 whitespace-nowrap">${
+                    (doctor.specialties && doctor.specialties.length > 0)
+                        ? doctor.specialties.join(", ")
+                        : "Chưa cập nhật"
+                }</td>
+            </tr>
+        `;
+        tbody.innerHTML += row;
+    });
+}
+
+function populateMedicinesTable(data) {
+    const tbody = document.getElementById('medicinesTableBody');
+    tbody.innerHTML = '';
+
+    const total = data.reduce((sum, item) => sum + (parseInt(item.total_quantity) || 0), 0);
+
+    data.forEach((medicine, index) => {
+        const percentage = ((medicine.total_quantity / total) * 100).toFixed(1);
+
+        const row = `
+            <tr>
+                <td class="px-6 py-4 whitespace-nowrap">${medicine.medicine_name}</td>
+                <td class="px-6 py-4 whitespace-nowrap">${medicine.total_quantity.toLocaleString()}</td>
+                <td class="px-6 py-4 whitespace-nowrap">Viên</td>
+                <td class="px-6 py-4 whitespace-nowrap">${percentage}%</td>
+            </tr>
+        `;
+        tbody.innerHTML += row;
+    });
+}
+
+// Hàm utility
+function formatCurrency(amount) {
+    return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount);
+}
+
+function exportToExcel() {
+    const reportType = document.getElementById('reportType').value;
+    const period = document.getElementById('period').value;
+    const year = document.getElementById('year').value;
+    
+    let fileName = `BaoCao_${reportType}_${period}_${year}_${new Date().toISOString().split('T')[0]}.xlsx`;
+    
+    alert(`Xuất file Excel: ${fileName}\nChức năng này sẽ được triển khai đầy đủ trong phiên bản tiếp theo.`);
+}
+
+// Tải báo cáo khi trang được load
+loadReports();
+</script>
+
+<style>
+.chart-container {
+    position: relative;
+    margin: auto;
+}
+
+.report-section {
+    transition: all 0.3s ease;
+}
+</style>
+{% endblock %}

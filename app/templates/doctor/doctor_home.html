@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediCare Pro - Bác sĩ</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        .sidebar-item.active {
+            background: linear-gradient(90deg, rgba(59, 130, 246, 0.1) 0%, rgba(59, 130, 246, 0.05) 100%);
+            border-left: 3px solid #3b82f6;
+        }
+
+        .sidebar-item:hover:not(.active) {
+            background: rgba(59, 130, 246, 0.05);
+        }
+
+        .notification-dot {
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.1); opacity: 0.7; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .glass-effect {
+            backdrop-filter: blur(8px);
+            background: rgba(255, 255, 255, 0.92);
+        }
+
+        .metric-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+
+        .chart-tooltip {
+            background: white !important;
+            border: 1px solid #e5e7eb !important;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1) !important;
+            border-radius: 8px !important;
+            padding: 8px 12px !important;
+        }
+
+        .status-badge {
+            transition: all 0.2s ease;
+        }
+
+        .status-badge:hover {
+            transform: translateY(-1px);
+        }
+
+        .sidebar-collapsed .sidebar-text {
+            opacity: 0;
+            width: 0;
+            position: absolute;
+        }
+
+        .sidebar-collapsed .sidebar {
+            width: 80px;
+        }
+
+        .sidebar-collapsed .main-content {
+            margin-left: 80px;
+        }
+
+        .sidebar {
+            width: 280px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .main-content {
+            margin-left: 280px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .appointment-row:hover {
+            background-color: #f8fafc;
+        }
+
+        .avatar-initials {
+            background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%);
+        }
+
+        .dropdown-menu {
+            opacity: 0;
+            transform: translateY(-10px);
+            pointer-events: none;
+            transition: all 0.2s ease;
+        }
+
+        .dropdown-menu.active {
+            opacity: 1;
+            transform: translateY(0);
+            pointer-events: auto;
+        }
+
+        .prescription-item {
+            transition: all 0.2s ease;
+        }
+
+        .prescription-item:hover {
+            background-color: #f0f7ff;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+    <div class="flex h-screen overflow-hidden">
+        <!-- Sidebar -->
+        <aside id="sidebar" class="sidebar fixed left-0 top-0 h-full bg-white shadow-lg z-20 border-r border-gray-100">
+            <div class="p-6">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-10 h-10 rounded-lg flex items-center justify-center avatar-initials">
+                            <i data-lucide="stethoscope" class="w-6 h-6 text-white"></i>
+                        </div>
+                        <div class="sidebar-text transition-all duration-300">
+                            <h1 class="text-xl font-bold text-gray-800">MediCare Pro</h1>
+                            <p class="text-xs text-gray-500">Giao diện Bác sĩ</p>
+                        </div>
+                    </div>
+                    <button id="toggleSidebar" class="sidebar-text text-gray-400 hover:text-gray-600 transition-colors">
+                        <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <nav class="px-4">
+                <div class="space-y-1">
+                    <a href="#" class="sidebar-item active flex items-center space-x-3 px-4 py-3 rounded-lg transition-all">
+                        <i data-lucide="layout-dashboard" class="w-5 h-5 text-blue-600"></i>
+                        <span class="sidebar-text font-medium text-blue-600">Bảng điều khiển</span>
+                    </a>
+                    <a href="#" class="sidebar-item flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-600 hover:text-blue-600 transition-all">
+                        <i data-lucide="calendar-clock" class="w-5 h-5"></i>
+                        <span class="sidebar-text">Lịch làm việc</span>
+                    </a>
+                    <a href="#" class="sidebar-item flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-600 hover:text-blue-600 transition-all">
+                        <i data-lucide="users" class="w-5 h-5"></i>
+                        <span class="sidebar-text">Bệnh nhân của tôi</span>
+                    </a>
+                    <a href="#" class="sidebar-item flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-600 hover:text-blue-600 transition-all">
+                        <i data-lucide="clipboard-list" class="w-5 h-5"></i>
+                        <span class="sidebar-text">Phiếu khám bệnh</span>
+                    </a>
+                    <a href="#" class="sidebar-item flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-600 hover:text-blue-600 transition-all">
+                        <i data-lucide="pills" class="w-5 h-5"></i>
+                        <span class="sidebar-text">Kê đơn thuốc</span>
+                    </a>
+                    <a href="#" class="sidebar-item flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-600 hover:text-blue-600 transition-all">
+                        <i data-lucide="file-text" class="w-5 h-5"></i>
+                        <span class="sidebar-text">Hồ sơ bệnh án</span>
+                    </a>
+                    <a href="#" class="sidebar-item flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-600 hover:text-blue-600 transition-all">
+                        <i data-lucide="message-square" class="w-5 h-5"></i>
+                        <span class="sidebar-text">Tư vấn trực tuyến</span>
+                    </a>
+                    <a href="#" class="sidebar-item flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-600 hover:text-blue-600 transition-all">
+                        <i data-lucide="book-open" class="w-5 h-5"></i>
+                        <span class="sidebar-text">Tài liệu y khoa</span>
+                    </a>
+                </div>
+            </nav>
+
+            <div class="absolute bottom-0 left-0 right-0 p-4">
+                <div class="bg-gray-50 rounded-lg p-3 sidebar-text transition-all">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-9 h-9 rounded-full flex items-center justify-center avatar-initials">
+                            <span class="text-white font-medium text-sm">TN</span>
+                        </div>
+                        <div>
+                            <p class="font-semibold text-sm">BS. Nguyễn Văn Tuấn</p>
+                            <p class="text-xs text-gray-500">Chuyên khoa Nội</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main id="mainContent" class="main-content flex-1 overflow-y-auto">
+            <!-- Header -->
+            <header class="glass-effect sticky top-0 z-10 px-6 py-4 border-b border-gray-100">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-4">
+                        <h2 class="text-2xl font-bold text-gray-800">Bảng điều khiển</h2>
+                        <div class="flex items-center space-x-2 text-sm text-gray-500">
+                            <i data-lucide="calendar" class="w-4 h-4"></i>
+                            <span>Thứ 4, 15/11/2024</span>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center space-x-4">
+                        <div class="relative">
+                            <button id="notificationBtn" class="p-2 text-gray-500 hover:text-gray-800 rounded-full hover:bg-gray-100 transition-colors">
+                                <i data-lucide="bell" class="w-5 h-5"></i>
+                                <span class="absolute top-0 right-0 w-2.5 h-2.5 bg-red-500 rounded-full notification-dot"></span>
+                            </button>
+                            <div id="notificationDropdown" class="dropdown-menu absolute right-0 mt-2 w-72 bg-white rounded-lg shadow-lg border border-gray-100 z-20">
+                                <div class="p-4 border-b border-gray-100">
+                                    <h3 class="font-medium">Thông báo (3)</h3>
+                                </div>
+                                <div class="max-h-80 overflow-y-auto">
+                                    <a href="#" class="flex items-start p-3 hover:bg-gray-50 transition-colors">
+                                        <div class="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center mr-3">
+                                            <i data-lucide="calendar-plus" class="w-4 h-4 text-blue-600"></i>
+                                        </div>
+                                        <div>
+                                            <p class="text-sm font-medium">Lịch hẹn mới</p>
+                                            <p class="text-xs text-gray-500">Bệnh nhân Trần Văn B đặt lịch khám</p>
+                                            <p class="text-xs text-gray-400 mt-1">15 phút trước</p>
+                                        </div>
+                                    </a>
+                                    <a href="#" class="flex items-start p-3 hover:bg-gray-50 transition-colors">
+                                        <div class="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center mr-3">
+                                            <i data-lucide="check-circle" class="w-4 h-4 text-green-600"></i>
+                                        </div>
+                                        <div>
+                                            <p class="text-sm font-medium">Xác nhận lịch hẹn</p>
+                                            <p class="text-xs text-gray-500">Bệnh nhân Lê Thị C xác nhận lịch hẹn</p>
+                                            <p class="text-xs text-gray-400 mt-1">1 giờ trước</p>
+                                        </div>
+                                    </a>
+                                    <a href="#" class="flex items-start p-3 hover:bg-gray-50 transition-colors">
+                                        <div class="w-8 h-8 bg-yellow-100 rounded-full flex items-center justify-center mr-3">
+                                            <i data-lucide="alert-triangle" class="w-4 h-4 text-yellow-600"></i>
+                                        </div>
+                                        <div>
+                                            <p class="text-sm font-medium">Lịch hẹn sắp đến</p>
+                                            <p class="text-xs text-gray-500">Bạn có lịch khám trong 30 phút nữa</p>
+                                            <p class="text-xs text-gray-400 mt-1">2 giờ trước</p>
+                                        </div>
+                                    </a>
+                                </div>
+                                <div class="p-3 border-t border-gray-100 text-center">
+                                    <a href="#" class="text-sm text-blue-600 hover:text-blue-700">Xem tất cả</a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="relative">
+                            <button id="profileBtn" class="flex items-center space-x-2 group">
+                                <div class="w-8 h-8 rounded-full flex items-center justify-center avatar-initials">
+                                    <span class="text-white text-sm font-medium">TN</span>
+                                </div>
+                                <span class="text-sm font-medium hidden md:inline-block">BS. Tuấn</span>
+                                <i data-lucide="chevron-down" class="w-4 h-4 text-gray-500 group-hover:text-gray-700 transition-colors"></i>
+                            </button>
+                            <div id="profileDropdown" class="dropdown-menu absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-100 z-20">
+                                <a href="#" class="block px-4 py-2 text-sm hover:bg-gray-50 transition-colors rounded-t-lg">
+                                    <i data-lucide="user" class="w-4 h-4 mr-2 inline-block"></i> Hồ sơ
+                                </a>
+                                <a href="#" class="block px-4 py-2 text-sm hover:bg-gray-50 transition-colors">
+                                    <i data-lucide="settings" class="w-4 h-4 mr-2 inline-block"></i> Cài đặt
+                                </a>
+                                <div class="border-t border-gray-100"></div>
+                                <a href="#" class="block px-4 py-2 text-sm hover:bg-gray-50 transition-colors rounded-b-lg text-red-500">
+                                    <i data-lucide="log-out" class="w-4 h-4 mr-2 inline-block"></i> Đăng xuất
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Dashboard Content -->
+            <div class="p-6">
+                <!-- Welcome Banner -->
+                <div class="bg-gradient-to-r from-blue-600 to-blue-500 rounded-xl p-6 mb-6 text-white">
+                    <div class="flex flex-col md:flex-row md:items-center md:justify-between">
+                        <div>
+                            <h2 class="text-2xl font-bold mb-2">Xin chào, Bác sĩ Tuấn!</h2>
+                            <p class="opacity-90">Bạn có 12 lịch hẹn hôm nay. 3 bệnh nhân đang chờ khám.</p>
+                        </div>
+                        <button class="mt-4 md:mt-0 bg-white text-blue-600 px-4 py-2 rounded-lg font-medium hover:bg-opacity-90 transition-all">
+                            <i data-lucide="plus" class="w-4 h-4 inline-block mr-1"></i> Tạo phiếu khám mới
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Metrics -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 mb-6">
+                    <div class="metric-card bg-white p-5 rounded-xl border border-gray-100 shadow-sm hover:shadow-md transition-all">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-gray-500 mb-1">Lịch hẹn hôm nay</p>
+                                <p class="text-2xl font-bold text-gray-800 mb-1">12</p>
+                                <div class="flex items-center">
+                                    <i data-lucide="trending-up" class="w-4 h-4 text-green-500 mr-1"></i>
+                                    <p class="text-xs text-green-600">2 so với hôm qua</p>
+                                </div>
+                            </div>
+                            <div class="w-12 h-12 bg-blue-50 rounded-xl flex items-center justify-center">
+                                <i data-lucide="calendar" class="w-6 h-6 text-blue-600"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="metric-card bg-white p-5 rounded-xl border border-gray-100 shadow-sm hover:shadow-md transition-all">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-gray-500 mb-1">Bệnh nhân đang chờ</p>
+                                <p class="text-2xl font-bold text-gray-800 mb-1">3</p>
+                                <div class="flex items-center">
+                                    <i data-lucide="clock" class="w-4 h-4 text-yellow-500 mr-1"></i>
+                                    <p class="text-xs text-yellow-600">1 đang chờ lâu</p>
+                                </div>
+                            </div>
+                            <div class="w-12 h-12 bg-green-50 rounded-xl flex items-center justify-center">
+                                <i data-lucide="users" class="w-6 h-6 text-green-600"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="metric-card bg-white p-5 rounded-xl border border-gray-100 shadow-sm hover:shadow-md transition-all">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-gray-500 mb-1">Đơn thuốc hôm nay</p>
+                                <p class="text-2xl font-bold text-gray-800 mb-1">8</p>
+                                <div class="flex items-center">
+                                    <i data-lucide="trending-up" class="w-4 h-4 text-green-500 mr-1"></i>
+                                    <p class="text-xs text-green-600">3 so với hôm qua</p>
+                                </div>
+                            </div>
+                            <div class="w-12 h-12 bg-purple-50 rounded-xl flex items-center justify-center">
+                                <i data-lucide="pills" class="w-6 h-6 text-purple-600"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="metric-card bg-white p-5 rounded-xl border border-gray-100 shadow-sm hover:shadow-md transition-all">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-gray-500 mb-1">Tư vấn trực tuyến</p>
+                                <p class="text-2xl font-bold text-gray-800 mb-1">5</p>
+                                <div class="flex items-center">
+                                    <i data-lucide="message-square" class="w-4 h-4 text-blue-500 mr-1"></i>
+                                    <p class="text-xs text-blue-600">2 chưa trả lời</p>
+                                </div>
+                            </div>
+                            <div class="w-12 h-12 bg-red-50 rounded-xl flex items-center justify-center">
+                                <i data-lucide="message-circle" class="w-6 h-6 text-red-600"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts and Recent Activities -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-6">
+                    <!-- Schedule Calendar -->
+                    <div class="lg:col-span-2 bg-white p-5 rounded-xl border border-gray-100 shadow-sm">
+                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-5">
+                            <h3 class="text-lg font-semibold mb-2 sm:mb-0">Lịch làm việc hôm nay</h3>
+                            <div class="flex space-x-2">
+                                <button class="text-sm border border-gray-200 rounded-lg px-3 py-1.5 bg-gray-50 hover:bg-gray-100 flex items-center">
+                                    <i data-lucide="calendar" class="w-4 h-4 mr-1"></i> Xem lịch tuần
+                                </button>
+                                <button class="text-sm text-blue-600 hover:text-blue-700 flex items-center">
+                                    <i data-lucide="plus" class="w-4 h-4 mr-1"></i> Thêm lịch nghỉ
+                                </button>
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full">
+                                <thead>
+                                    <tr class="text-left border-b border-gray-100">
+                                        <th class="pb-3 px-5 text-sm font-medium text-gray-500">Thời gian</th>
+                                        <th class="pb-3 px-5 text-sm font-medium text-gray-500">Bệnh nhân</th>
+                                        <th class="pb-3 px-5 text-sm font-medium text-gray-500">Loại khám</th>
+                                        <th class="pb-3 px-5 text-sm font-medium text-gray-500">Trạng thái</th>
+                                        <th class="pb-3 px-5 text-sm font-medium text-gray-500"></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr class="appointment-row border-b border-gray-100 hover:bg-gray-50 transition-colors">
+                                        <td class="py-3 px-5 text-sm font-medium">08:30 - 09:00</td>
+                                        <td class="py-3 px-5">
+                                            <div class="flex items-center space-x-3">
+                                                <div class="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center">
+                                                    <span class="text-xs text-gray-600">NV</span>
+                                                </div>
+                                                <div>
+                                                    <p class="text-sm font-medium">Nguyễn Văn A</p>
+                                                    <p class="text-xs text-gray-500">Nam, 45 tuổi</p>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="py-3 px-5 text-sm">Khám nội tổng quát</td>
+                                        <td class="py-3 px-5">
+                                            <span class="status-badge px-2.5 py-1 bg-green-50 text-green-700 text-xs rounded-full inline-flex items-center">
+                                                <span class="w-2 h-2 bg-green-500 rounded-full mr-1.5"></span>
+                                                Đã hoàn thành
+                                            </span>
+                                        </td>
+                                        <td class="py-3 px-5">
+                                            <button class="text-blue-600 hover:text-blue-700 text-sm flex items-center">
+                                                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    <tr class="appointment-row border-b border-gray-100 hover:bg-gray-50 transition-colors">
+                                        <td class="py-3 px-5 text-sm font-medium">09:00 - 09:30</td>
+                                        <td class="py-3 px-5">
+                                            <div class="flex items-center space-x-3">
+                                                <div class="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center">
+                                                    <span class="text-xs text-gray-600">LT</span>
+                                                </div>
+                                                <div>
+                                                    <p class="text-sm font-medium">Lê Thị B</p>
+                                                    <p class="text-xs text-gray-500">Nữ, 32 tuổi</p>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="py-3 px-5 text-sm">Tái khám tiểu đường</td>
+                                        <td class="py-3 px-5">
+                                            <span class="status-badge px-2.5 py-1 bg-green-50 text-green-700 text-xs rounded-full inline-flex items-center">
+                                                <span class="w-2 h-2 bg-green-500 rounded-full mr-1.5"></span>
+                                                Đã hoàn thành
+                                            </span>
+                                        </td>
+                                        <td class="py-3 px-5">
+                                            <button class="text-blue-600 hover:text-blue-700 text-sm flex items-center">
+                                                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    <tr class="appointment-row border-b border-gray-100 hover:bg-gray-50 transition-colors">
+                                        <td class="py-3 px-5 text-sm font-medium">10:00 - 10:30</td>
+                                        <td class="py-3 px-5">
+                                            <div class="flex items-center space-x-3">
+                                                <div class="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center">
+                                                    <span class="text-xs text-gray-600">PT</span>
+                                                </div>
+                                                <div>
+                                                    <p class="text-sm font-medium">Phạm Văn C</p>
+                                                    <p class="text-xs text-gray-500">Nam, 28 tuổi</p>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="py-3 px-5 text-sm">Khám hô hấp</td>
+                                        <td class="py-3 px-5">
+                                            <span class="status-badge px-2.5 py-1 bg-blue-50 text-blue-700 text-xs rounded-full inline-flex items-center">
+                                                <span class="w-2 h-2 bg-blue-500 rounded-full mr-1.5"></span>
+                                                Đang khám
+                                            </span>
+                                        </td>
+                                        <td class="py-3 px-5">
+                                            <button class="text-blue-600 hover:text-blue-700 text-sm flex items-center">
+                                                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    <tr class="appointment-row hover:bg-gray-50 transition-colors">
+                                        <td class="py-3 px-5 text-sm font-medium">11:00 - 11:30</td>
+                                        <td class="py-3 px-5">
+                                            <div class="flex items-center space-x-3">
+                                                <div class="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center">
+                                                    <span class="text-xs text-gray-600">HT</span>
+                                                </div>
+                                                <div>
+                                                    <p class="text-sm font-medium">Hoàng Thị D</p>
+                                                    <p class="text-xs text-gray-500">Nữ, 56 tuổi</p>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="py-3 px-5 text-sm">Khám tim mạch</td>
+                                        <td class="py-3 px-5">
+                                            <span class="status-badge px-2.5 py-1 bg-yellow-50 text-yellow-700 text-xs rounded-full inline-flex items-center">
+                                                <span class="w-2 h-2 bg-yellow-500 rounded-full mr-1.5"></span>
+                                                Đang chờ
+                                            </span>
+                                        </td>
+                                        <td class="py-3 px-5">
+                                            <button class="text-blue-600 hover:text-blue-700 text-sm flex items-center">
+                                                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Quick Actions -->
+                    <div class="bg-white p-5 rounded-xl border border-gray-100 shadow-sm">
+                        <div class="flex items-center justify-between mb-5">
+                            <h3 class="text-lg font-semibold">Thao tác nhanh</h3>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <button class="bg-blue-50 hover:bg-blue-100 text-blue-600 p-4 rounded-lg flex flex-col items-center transition-colors">
+                                <i data-lucide="clipboard-list" class="w-6 h-6 mb-2"></i>
+                                <span class="text-sm font-medium">Tạo phiếu khám</span>
+                            </button>
+                            <button class="bg-green-50 hover:bg-green-100 text-green-600 p-4 rounded-lg flex flex-col items-center transition-colors">
+                                <i data-lucide="pills" class="w-6 h-6 mb-2"></i>
+                                <span class="text-sm font-medium">Kê đơn thuốc</span>
+                            </button>
+                            <button class="bg-purple-50 hover:bg-purple-100 text-purple-600 p-4 rounded-lg flex flex-col items-center transition-colors">
+                                <i data-lucide="file-text" class="w-6 h-6 mb-2"></i>
+                                <span class="text-sm font-medium">Hồ sơ bệnh án</span>
+                            </button>
+                            <button class="bg-red-50 hover:bg-red-100 text-red-600 p-4 rounded-lg flex flex-col items-center transition-colors">
+                                <i data-lucide="message-square" class="w-6 h-6 mb-2"></i>
+                                <span class="text-sm font-medium">Tư vấn online</span>
+                            </button>
+                        </div>
+
+                        <div class="mt-6">
+                            <h4 class="text-sm font-medium text-gray-500 mb-3">Bệnh nhân thường xuyên</h4>
+                            <div class="space-y-3">
+                                <div class="flex items-center space-x-3 p-2 hover:bg-gray-50 rounded-lg transition-colors">
+                                    <div class="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center">
+                                        <span class="text-xs text-gray-600">NV</span>
+                                    </div>
+                                    <div class="flex-1">
+                                        <p class="text-sm font-medium">Nguyễn Văn A</p>
+                                        <p class="text-xs text-gray-500">5 lần khám</p>
+                                    </div>
+                                    <button class="text-blue-600 hover:text-blue-700">
+                                        <i data-lucide="message-square" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+                                <div class="flex items-center space-x-3 p-2 hover:bg-gray-50 rounded-lg transition-colors">
+                                    <div class="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center">
+                                        <span class="text-xs text-gray-600">LT</span>
+                                    </div>
+                                    <div class="flex-1">
+                                        <p class="text-sm font-medium">Lê Thị B</p>
+                                        <p class="text-xs text-gray-500">3 lần khám</p>
+                                    </div>
+                                    <button class="text-blue-600 hover:text-blue-700">
+                                        <i data-lucide="message-square" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Current Patient and Prescription -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-6">
+                    <!-- Current Patient Info -->
+                    <div class="lg:col-span-1 bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+                        <div class="p-5 border-b border-gray-100">
+                            <h3 class="text-lg font-semibold">Bệnh nhân hiện tại</h3>
+                        </div>
+                        <div class="p-5">
+                            <div class="flex items-center space-x-4 mb-4">
+                                <div class="w-16 h-16 bg-gray-200 rounded-full flex items-center justify-center">
+                                    <span class="text-lg text-gray-600">PV</span>
+                                </div>
+                                <div>
+                                    <h4 class="text-lg font-bold">Phạm Văn C</h4>
+                                    <p class="text-sm text-gray-500">Nam, 28 tuổi</p>
+                                </div>
+                            </div>
+                            <div class="space-y-3">
+                                <div class="flex justify-between">
+                                    <span class="text-sm text-gray-500">Mã bệnh nhân:</span>
+                                    <span class="text-sm font-medium">BN-2024-0125</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-sm text-gray-500">Nhóm máu:</span>
+                                    <span class="text-sm font-medium">A+</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-sm text-gray-500">Dị ứng:</span>
+                                    <span class="text-sm font-medium">Penicillin</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-sm text-gray-500">BHYT:</span>
+                                    <span class="text-sm font-medium">Có</span>
+                                </div>
+                            </div>
+                            <div class="mt-4 pt-4 border-t border-gray-100">
+                                <h5 class="text-sm font-medium text-gray-700 mb-2">Tiền sử bệnh</h5>
+                                <ul class="list-disc list-inside text-sm text-gray-600 space-y-1">
+                                    <li>Viêm phế quản cấp (2023)</li>
+                                    <li>Viêm xoang mãn tính</li>
+                                </ul>
+                            </div>
+                            <button class="mt-4 w-full bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg text-sm font-medium transition-colors">
+                                <i data-lucide="file-text" class="w-4 h-4 inline-block mr-1"></i> Xem hồ sơ đầy đủ
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Examination Form -->
+                    <div class="lg:col-span-2 bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+                        <div class="p-5 border-b border-gray-100">
+                            <div class="flex items-center justify-between">
+                                <h3 class="text-lg font-semibold">Phiếu khám bệnh</h3>
+                                <div class="flex space-x-2">
+                                    <button class="text-sm border border-gray-200 rounded-lg px-3 py-1.5 bg-gray-50 hover:bg-gray-100 flex items-center">
+                                        <i data-lucide="printer" class="w-4 h-4 mr-1"></i> In phiếu
+                                    </button>
+                                    <button class="text-sm text-blue-600 hover:text-blue-700 flex items-center">
+                                        <i data-lucide="save" class="w-4 h-4 mr-1"></i> Lưu
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="p-5">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Triệu chứng</label>
+                                    <textarea class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-500" rows="3" placeholder="Nhập triệu chứng..."></textarea>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Chẩn đoán</label>
+                                    <textarea class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-500" rows="3" placeholder="Nhập chẩn đoán..."></textarea>
+                                </div>
+                            </div>
+
+                            <div class="mb-6">
+                                <div class="flex items-center justify-between mb-2">
+                                    <h4 class="text-sm font-medium text-gray-700">Đơn thuốc</h4>
+                                    <button class="text-blue-600 hover:text-blue-700 text-sm flex items-center">
+                                        <i data-lucide="plus" class="w-4 h-4 mr-1"></i> Thêm thuốc
+                                    </button>
+                                </div>
+                                <div class="border border-gray-200 rounded-lg overflow-hidden">
+                                    <table class="w-full">
+                                        <thead class="bg-gray-50">
+                                            <tr>
+                                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500">Tên thuốc</th>
+                                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500">Liều lượng</th>
+                                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500">Số lượng</th>
+                                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500">Ghi chú</th>
+                                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500"></th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr class="prescription-item border-t border-gray-200">
+                                                <td class="px-4 py-3 text-sm">Amoxicillin 500mg</td>
+                                                <td class="px-4 py-3 text-sm">1 viên x 2 lần/ngày</td>
+                                                <td class="px-4 py-3 text-sm">14 viên</td>
+                                                <td class="px-4 py-3 text-sm">Uống sau ăn</td>
+                                                <td class="px-4 py-3 text-sm">
+                                                    <button class="text-red-500 hover:text-red-700">
+                                                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                            <tr class="prescription-item border-t border-gray-200">
+                                                <td class="px-4 py-3 text-sm">Paracetamol 500mg</td>
+                                                <td class="px-4 py-3 text-sm">1 viên khi sốt</td>
+                                                <td class="px-4 py-3 text-sm">5 viên</td>
+                                                <td class="px-4 py-3 text-sm">Cách 4-6 giờ</td>
+                                                <td class="px-4 py-3 text-sm">
+                                                    <button class="text-red-500 hover:text-red-700">
+                                                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                            <tr class="prescription-item border-t border-gray-200">
+                                                <td class="px-4 py-3 text-sm">Dextromethorphan</td>
+                                                <td class="px-4 py-3 text-sm">10ml x 3 lần/ngày</td>
+                                                <td class="px-4 py-3 text-sm">1 chai 100ml</td>
+                                                <td class="px-4 py-3 text-sm">Khi ho nhiều</td>
+                                                <td class="px-4 py-3 text-sm">
+                                                    <button class="text-red-500 hover:text-red-700">
+                                                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Hướng dẫn</label>
+                                    <textarea class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-500" rows="2" placeholder="Hướng dẫn cho bệnh nhân..."></textarea>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Tái khám sau</label>
+                                    <div class="flex space-x-2">
+                                        <input type="number" class="w-16 border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-500" placeholder="7">
+                                        <select class="flex-1 border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-500">
+                                            <option>ngày</option>
+                                            <option>tuần</option>
+                                            <option>tháng</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mt-6 flex justify-end space-x-3">
+                                <button class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors">
+                                    Hủy
+                                </button>
+                                <button class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors">
+                                    Hoàn thành phiếu khám
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+
+        // Toggle sidebar
+        const toggleSidebar = document.getElementById('toggleSidebar');
+        const sidebar = document.getElementById('sidebar');
+        const mainContent = document.getElementById('mainContent');
+
+        toggleSidebar.addEventListener('click', () => {
+            sidebar.classList.toggle('sidebar-collapsed');
+            mainContent.classList.toggle('sidebar-collapsed');
+
+            // Rotate the chevron icon
+            const icon = toggleSidebar.querySelector('i');
+            if (sidebar.classList.contains('sidebar-collapsed')) {
+                icon.setAttribute('data-lucide', 'chevron-right');
+            } else {
+                icon.setAttribute('data-lucide', 'chevron-left');
+            }
+            lucide.createIcons();
+        });
+
+        // Toggle dropdown menus
+        const notificationBtn = document.getElementById('notificationBtn');
+        const notificationDropdown = document.getElementById('notificationDropdown');
+        const profileBtn = document.getElementById('profileBtn');
+        const profileDropdown = document.getElementById('profileDropdown');
+
+        notificationBtn.addEventListener('click', () => {
+            notificationDropdown.classList.toggle('active');
+            profileDropdown.classList.remove('active');
+        });
+
+        profileBtn.addEventListener('click', () => {
+            profileDropdown.classList.toggle('active');
+            notificationDropdown.classList.remove('active');
+        });
+
+        // Close dropdowns when clicking outside
+        document.addEventListener('click', (e) => {
+            if (!notificationBtn.contains(e.target) && !notificationDropdown.contains(e.target)) {
+                notificationDropdown.classList.remove('active');
+            }
+            if (!profileBtn.contains(e.target) && !profileDropdown.contains(e.target)) {
+                profileDropdown.classList.remove('active');
+            }
+        });
+
+        // Add active class to sidebar items
+        document.querySelectorAll('.sidebar-item').forEach(item => {
+            item.addEventListener('click', function(e) {
+                e.preventDefault();
+                document.querySelectorAll('.sidebar-item').forEach(i => {
+                    i.classList.remove('active');
+                    i.querySelector('i').classList.remove('text-blue-600');
+                    i.querySelector('span').classList.remove('text-blue-600');
+                });
+                this.classList.add('active');
+                this.querySelector('i').classList.add('text-blue-600');
+                this.querySelector('span').classList.add('text-blue-600');
+            });
+        });
+
+        // Mobile menu toggle (for smaller screens)
+        function checkScreenSize() {
+            if (window.innerWidth < 768) {
+                sidebar.classList.add('sidebar-collapsed');
+                mainContent.classList.add('sidebar-collapsed');
+            } else {
+                sidebar.classList.remove('sidebar-collapsed');
+                mainContent.classList.remove('sidebar-collapsed');
+            }
+        }
+
+        window.addEventListener('resize', checkScreenSize);
+        checkScreenSize();
+    </script>
+</body>
+</html>

@@ -1,0 +1,102 @@
+{% extends "doctor/base.html" %}
+
+{% block title %}Bác sĩ - Quản lý đơn thuốc{% endblock %}
+
+{% block content %}
+<script>
+    function printPrescription(url) {
+        // Mở cửa sổ mới
+        const printWindow = window.open(url, '_blank');
+
+        // Khi cửa sổ đã tải xong
+        printWindow.onload = function() {
+            // Tự động gọi lệnh in
+            printWindow.print();
+
+            // Đóng cửa sổ sau khi in (tuỳ chọn)
+            // printWindow.close();
+        };
+    }
+</script>
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-prescription2"></i> Quản lý đơn thuốc</h2>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        {% if prescriptions.items %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                <tr>
+                    <th>Mã đơn</th>
+                    <th>Ngày kê</th>
+                    <th>Bệnh nhân</th>
+                    <th>Số thuốc</th>
+                    <th>Số ngày</th>
+                    <th>Hành động</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for prescription in prescriptions.items %}
+                <tr>
+                    <td>{{ prescription.code }}</td>
+                    <td>{{ prescription.created_at.strftime('%d/%m/%Y') }}</td>
+                    <td>{{ prescription.record.patient.full_name }}</td>
+                    <td>{{ prescription.details|length }}</td>
+                    <td>{{ prescription.days }} ngày</td>
+                    <td>
+                        <a href="{{ url_for('doctor.prescription_detail', prescription_id=prescription.id) }}"
+                           class="btn btn-sm btn-outline-primary" title="Xem chi tiết">
+                            <i class="bi bi-eye"></i> Xem
+                        </a>
+                        <a href="#"
+                           onclick="printPrescription('{{ url_for('doctor.prescription_detail', prescription_id=prescription.id) }}?print=true')"
+                           class="btn btn-sm btn-outline-success" title="In đơn thuốc">
+                            <i class="bi bi-printer"></i> In
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        <nav aria-label="Page navigation">
+            <ul class="pagination justify-content-center">
+                {% if prescriptions.has_prev %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('doctor.prescriptions', page=prescriptions.prev_num) }}">
+                        &laquo;
+                    </a>
+                </li>
+                {% endif %}
+
+                {% for num in prescriptions.iter_pages() %}
+                {% if num %}
+                <li class="page-item {% if num == prescriptions.page %}active{% endif %}">
+                    <a class="page-link" href="{{ url_for('doctor.prescriptions', page=num) }}">
+                        {{ num }}
+                    </a>
+                </li>
+                {% else %}
+                <li class="page-item disabled"><span class="page-link">...</span></li>
+                {% endif %}
+                {% endfor %}
+
+                {% if prescriptions.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('doctor.prescriptions', page=prescriptions.next_num) }}">
+                        &raquo;
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% else %}
+        <div class="alert alert-info">Không có đơn thuốc nào</div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

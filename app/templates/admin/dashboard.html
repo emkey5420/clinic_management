@@ -1,0 +1,243 @@
+{% extends 'admin/base.html' %}
+
+{% block title %}Dashboard - MediCare Pro{% endblock %}
+
+{% block page_title %}Tổng quan{% endblock %}
+
+{% block content %}
+<div class="p-6">
+    <!-- Welcome Banner -->
+    <div class="bg-gradient-to-r from-blue-600 to-blue-500 rounded-xl p-6 mb-6 text-white">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between">
+            <div>
+                <h2 class="text-2xl font-bold mb-2">Xin chào, {{ current_user.profile.full_name }}!</h2>
+                <p class="opacity-90">Có tổng cộng {{ total_stats.appointments_today }} lịch hẹn hôm nay.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Metrics -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 mb-6">
+        <!-- Bệnh nhân hôm nay -->
+        <div class="metric-card bg-white p-5 rounded-xl border border-gray-100 shadow-sm hover:shadow-md transition-all">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-gray-500 mb-1">Bệnh nhân hôm nay</p>
+                    <p class="text-2xl font-bold text-gray-800 mb-1">{{ total_stats.patients_today }}</p>
+                </div>
+                <div class="w-12 h-12 bg-blue-50 rounded-xl flex items-center justify-center">
+                    <i data-lucide="users" class="w-6 h-6 text-blue-600"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Lịch hẹn -->
+        <div class="metric-card bg-white p-5 rounded-xl border border-gray-100 shadow-sm hover:shadow-md transition-all">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-gray-500 mb-1">Lịch hẹn hôm nay</p>
+                    <p class="text-2xl font-bold text-gray-800 mb-1">{{ total_stats.appointments_today }}</p>
+                </div>
+                <div class="w-12 h-12 bg-green-50 rounded-xl flex items-center justify-center">
+                    <i data-lucide="calendar" class="w-6 h-6 text-green-600"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Doanh thu -->
+        <div class="metric-card bg-white p-5 rounded-xl border border-gray-100 shadow-sm hover:shadow-md transition-all">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-gray-500 mb-1">Doanh thu hôm nay</p>
+                    <p class="text-2xl font-bold text-gray-800 mb-1">{{ "{:,.0f}".format(total_stats.revenue_today) }} ₫</p>
+                </div>
+                <div class="w-12 h-12 bg-purple-50 rounded-xl flex items-center justify-center">
+                    <i data-lucide="dollar-sign" class="w-6 h-6 text-purple-600"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Thuốc sắp hết -->
+        <div class="metric-card bg-white p-5 rounded-xl border border-gray-100 shadow-sm hover:shadow-md transition-all">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-gray-500 mb-1">Thuốc sắp hết</p>
+                    <p class="text-2xl font-bold text-gray-800 mb-1">{{ total_stats.low_stock_medicines }}</p>
+                </div>
+                <div class="w-12 h-12 bg-red-50 rounded-xl flex items-center justify-center">
+                    <i data-lucide="alert-triangle" class="w-6 h-6 text-red-600"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts and Recent Activities -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-6">
+        <!-- Chart -->
+        <div class="lg:col-span-2 bg-white p-5 rounded-xl border border-gray-100 shadow-sm">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-5">
+                <h3 class="text-lg font-semibold mb-2 sm:mb-0">Thống kê lượt khám & doanh thu</h3>
+            </div>
+            <div class="h-64">
+                <canvas id="statsChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Recent Activities -->
+        <div class="bg-white p-5 rounded-xl border border-gray-100 shadow-sm">
+            <div class="flex items-center justify-between mb-5">
+                <h3 class="text-lg font-semibold">Hoạt động gần đây</h3>
+            </div>
+            <div class="space-y-4">
+                {% for activity in recent_activities %}
+                <div class="flex items-start">
+                    <div class="w-10 h-10 bg-{{ activity.color }}-50 rounded-full flex items-center justify-center mr-3">
+                        <i data-lucide="{{ activity.icon }}" class="w-4 h-4 text-{{ activity.color }}-600"></i>
+                    </div>
+                    <div class="flex-1">
+                        <p class="text-sm font-medium">{{ activity.message }}</p>
+                        <p class="text-xs text-gray-400 mt-1">{{ activity.time.strftime('%H:%M') }}</p>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Today's Appointments -->
+    <div class="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+        <div class="p-5 border-b border-gray-100">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between">
+                <h3 class="text-lg font-semibold mb-2 sm:mb-0">Lịch hẹn hôm nay</h3>
+            </div>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead>
+                    <tr class="text-left border-b border-gray-100">
+                        <th class="pb-3 px-5 text-sm font-medium text-gray-500">Bệnh nhân</th>
+                        <th class="pb-3 px-5 text-sm font-medium text-gray-500">Bác sĩ</th>
+                        <th class="pb-3 px-5 text-sm font-medium text-gray-500">Giờ</th>
+                        <th class="pb-3 px-5 text-sm font-medium text-gray-500">Dịch vụ</th>
+                        <th class="pb-3 px-5 text-sm font-medium text-gray-500">Trạng thái</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for appointment in today_appointments %}
+                    <tr class="appointment-row border-b border-gray-100 hover:bg-gray-50 transition-colors">
+                        <td class="py-3 px-5">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center">
+                                    <span class="text-xs text-gray-600">
+                                        {{ appointment.patient.full_name.split()[-1][0] }}{{ appointment.patient.full_name.split()[0][0] }}
+                                    </span>
+                                </div>
+                                <div>
+                                    <p class="text-sm font-medium">{{ appointment.patient.full_name }}</p>
+                                    <p class="text-xs text-gray-500">{{ appointment.patient.phone }}</p>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="py-3 px-5 text-sm">{{ appointment.doctor.profile.full_name }}</td>
+                        <td class="py-3 px-5 text-sm">{{ appointment.start_time.strftime('%H:%M') }}</td>
+                        <td class="py-3 px-5 text-sm">Khám tổng quát</td>
+                        <td class="py-3 px-5">
+                            <span class="status-badge px-2.5 py-1 
+                                {% if appointment.status == 'completed' %}bg-green-50 text-green-700
+                                {% elif appointment.status == 'confirmed' %}bg-blue-50 text-blue-700
+                                {% elif appointment.status == 'pending' %}bg-yellow-50 text-yellow-700
+                                {% else %}bg-gray-100 text-gray-700{% endif %} 
+                                text-xs rounded-full inline-flex items-center">
+                                <span class="w-2 h-2 
+                                    {% if appointment.status == 'completed' %}bg-green-500
+                                    {% elif appointment.status == 'confirmed' %}bg-blue-500
+                                    {% elif appointment.status == 'pending' %}bg-yellow-500
+                                    {% else %}bg-gray-500{% endif %} 
+                                    rounded-full mr-1.5"></span>
+                                {{ appointment.status }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Chart.js for statistics
+    const ctx = document.getElementById('statsChart').getContext('2d');
+    const statsChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: {{ labels | tojson }},
+            datasets: [
+                {
+                    label: 'Lượt khám',
+                    data: {{ appointment_data | tojson }},
+                    borderColor: '#3b82f6',
+                    backgroundColor: 'rgba(59, 130, 246, 0.05)',
+                    borderWidth: 2,
+                    tension: 0.3,
+                    fill: true,
+                    yAxisID: 'y'
+                },
+                {
+                    label: 'Doanh thu (VND)',
+                    data: {{ revenue_data | tojson }},
+                    borderColor: '#10b981',
+                    backgroundColor: 'rgba(16, 185, 129, 0.05)',
+                    borderWidth: 2,
+                    tension: 0.3,
+                    fill: true,
+                    yAxisID: 'y1'
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    type: 'linear',
+                    display: true,
+                    position: 'left',
+                    title: {
+                        display: true,
+                        text: 'Lượt khám'
+                    }
+                },
+                y1: {
+                    type: 'linear',
+                    display: true,
+                    position: 'right',
+                    title: {
+                        display: true,
+                        text: 'Doanh thu (VND)'
+                    },
+                    grid: {
+                        drawOnChartArea: false
+                    }
+                }
+            }
+        }
+    });
+
+    // Auto refresh data every 5 minutes
+    setInterval(() => {
+        fetch('/admin/api/stats/metrics')
+            .then(response => response.json())
+            .then(data => {
+                // Update metrics cards
+                document.querySelector('[data-metric="patients"]').textContent = data.patients_today;
+                document.querySelector('[data-metric="appointments"]').textContent = data.appointments_today;
+                document.querySelector('[data-metric="revenue"]').textContent = data.revenue_today.toLocaleString() + ' ₫';
+                document.querySelector('[data-metric="medicines"]').textContent = data.low_stock_medicines;
+            });
+    }, 300000); // 5 minutes
+</script>
+{% endblock %}

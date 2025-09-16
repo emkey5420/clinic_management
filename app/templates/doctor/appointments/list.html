@@ -1,0 +1,118 @@
+{% extends "doctor/base.html" %}
+
+{% block title %}Bác sĩ - Quản lý lịch hẹn{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-calendar-check"></i> Quản lý lịch hẹn</h2>
+    <div class="dropdown">
+        <button class="btn btn-outline-secondary dropdown-toggle" type="button" id="statusFilter" data-bs-toggle="dropdown" aria-expanded="false">
+            {% if status == 'all' %}Tất cả
+            {% elif status == 'pending' %}Chờ xác nhận
+            {% elif status == 'confirmed' %}Đã xác nhận
+            {% elif status == 'completed' %}Đã hoàn thành
+            {% elif status == 'cancelled' %}Đã hủy
+            {% else %}Lọc trạng thái{% endif %}
+        </button>
+        <ul class="dropdown-menu" aria-labelledby="statusFilter">
+            <li><a class="dropdown-item {% if status == 'all' %}active{% endif %}"
+                  href="{{ url_for('doctor.appointments', status='all') }}">Tất cả</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item {% if status == 'pending' %}active{% endif %}"
+                  href="{{ url_for('doctor.appointments', status='pending') }}">Chờ xác nhận</a></li>
+            <li><a class="dropdown-item {% if status == 'confirmed' %}active{% endif %}"
+                  href="{{ url_for('doctor.appointments', status='confirmed') }}">Đã xác nhận</a></li>
+            <li><a class="dropdown-item {% if status == 'completed' %}active{% endif %}"
+                  href="{{ url_for('doctor.appointments', status='completed') }}">Đã hoàn thành</a></li>
+            <li><a class="dropdown-item {% if status == 'cancelled' %}active{% endif %}"
+                  href="{{ url_for('doctor.appointments', status='cancelled') }}">Đã hủy</a></li>
+        </ul>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        {% if appointments.items %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Ngày</th>
+                        <th>Thời gian</th>
+                        <th>Bệnh nhân</th>
+                        <th>Lời nhắn</th>
+                        <th>Trạng thái</th>
+                        <th>Hành động</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for app in appointments.items %}
+                    <tr>
+                        <td>{{ app.date.strftime('%d/%m/%Y') }}</td>
+                        <td>{{ app.start_time.strftime('%H:%M') }} - {{ app.end_time.strftime('%H:%M') }}</td>
+                        <td>{{ app.patient.full_name }}</td>
+                        <td>{{ app.patient_note|truncate(30) if app.patient_note else '---' }}</td>
+                        <td>
+                            <span class="badge
+                                {% if app.status == 'completed' %}bg-success
+                                {% elif app.status == 'confirmed' %}bg-primary
+                                {% elif app.status == 'pending' %}bg-warning
+                                {% elif app.status == 'cancelled' %}bg-danger
+                                {% else %}bg-secondary{% endif %}">
+                                {% if app.status == 'completed' %}Đã hoàn thành
+                                {% elif app.status == 'confirmed' %}Đã xác nhận
+                                {% elif app.status == 'pending' %}Chờ xác nhận
+                                {% elif app.status == 'cancelled' %}Đã hủy
+                                {% else %}{{ app.status }}{% endif %}
+                            </span>
+                        </td>
+                        <td>
+                            <a href="{{ url_for('doctor.appointment_detail', appointment_id=app.id) }}" 
+                               class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-eye"></i> Chi tiết
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        <nav aria-label="Page navigation">
+            <ul class="pagination justify-content-center">
+                {% if appointments.has_prev %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('doctor.appointments', page=appointments.prev_num, status=status) }}">
+                        &laquo;
+                    </a>
+                </li>
+                {% endif %}
+                
+                {% for num in appointments.iter_pages() %}
+                    {% if num %}
+                        <li class="page-item {% if num == appointments.page %}active{% endif %}">
+                            <a class="page-link" href="{{ url_for('doctor.appointments', page=num, status=status) }}">
+                                {{ num }}
+                            </a>
+                        </li>
+                    {% else %}
+                        <li class="page-item disabled"><span class="page-link">...</span></li>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if appointments.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('doctor.appointments', page=appointments.next_num, status=status) }}">
+                        &raquo;
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% else %}
+        <div class="alert alert-info">Không có lịch hẹn nào</div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

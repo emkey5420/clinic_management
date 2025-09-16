@@ -1,0 +1,56 @@
+{% extends "layout/base.html" %}
+{% block content %}
+<div class="container mx-auto py-12 px-4 sm:px-6 lg:px-8">
+  <h2 class="text-4xl font-extrabold text-center text-blue-800 mb-10 tracking-tight">
+    Lịch Sử Đặt Lịch
+  </h2>
+
+  <!-- Toast Notification -->
+  <div id="toast-notification" class="fixed top-4 right-4 z-50 hidden">
+    <div class="bg-green-500 text-white px-4 py-3 rounded-lg shadow-lg flex items-center">
+      <span id="toast-message"></span>
+      <button id="toast-close" class="ml-4 text-white hover:text-gray-200">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- Appointment History Table -->
+  <div class="bg-white shadow-lg rounded-xl p-8 border border-gray-100">
+    <h3 class="text-2xl font-semibold text-gray-800 mb-6 flex items-center">
+      <i class="fas fa-history text-blue-500 mr-3"></i> Danh Sách Lịch Khám
+    </h3>
+    <div class="overflow-x-auto">
+      <table class="w-full table-auto">
+        <thead>
+          <tr class="bg-gray-100">
+            <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">Chuyên Khoa</th>
+            <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">Bác Sĩ</th>
+            <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">Ngày Khám</th>
+            <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">Giờ Khám</th>
+            <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">Trạng Thái</th>
+            <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">Hành Động</th>
+          </tr>
+        </thead>
+        <tbody id="appointment-table" class="divide-y divide-gray-200">
+          <!-- Rows will be populated by JavaScript -->
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Cancel Confirmation Modal -->
+  <div id="cancel-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50">
+    <div class="bg-white rounded-lg p-6 max-w-md w-full">
+      <h3 class="text-xl font-semibold text-gray-800 mb-4">Xác Nhận Hủy Lịch</h3>
+      <p class="text-gray-600 mb-4">Bạn có chắc chắn muốn hủy lịch khám này?</p>
+      <div class="flex justify-end gap-4">
+        <button type="button" id="modal-cancel-no" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition">Không</button>
+        <button type="button" id="modal-cancel-yes" class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition">Có</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="{{ url_for('static', filename='js/appointmentHistory.js') }}"></script>
+{% endblock %}

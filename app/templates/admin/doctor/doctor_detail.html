@@ -1,0 +1,263 @@
+{% extends "admin/base.html" %}
+
+{% block title %}Chi tiết Bác sĩ - MediCare Pro{% endblock %}
+
+{% block content %}
+<div class="p-6 max-w-6xl mx-auto">
+    <!-- Header -->
+    <div class="flex items-center justify-between mb-6">
+    <div>
+        <h2 class="text-2xl font-bold text-gray-800">Chi tiết Bác sĩ</h2>
+        <p class="text-gray-600">Quản lý thông tin và lịch làm việc của bác sĩ</p>
+    </div>
+    <div class="flex space-x-2">
+        <a href="{{ url_for('admin.edit_doctor', doctor_id=doctor.id) }}"
+           class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors">
+            Chỉnh sửa thông tin
+        </a>
+        <a href="{{ url_for('admin.doctor_management') }}"
+           class="bg-gray-300 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-400 transition-colors">
+            Quay lại
+        </a>
+    </div>
+</div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Thông tin cá nhân -->
+        <div class="lg:col-span-1">
+            <div class="bg-white rounded-lg shadow p-6">
+                <div class="text-center mb-6">
+                    <div class="w-24 h-24 rounded-full bg-blue-100 flex items-center justify-center mx-auto mb-4">
+                        <span class="text-blue-600 text-2xl font-bold">
+                            {{ doctor.profile.full_name[0] if doctor.profile and doctor.profile.full_name else doctor.username[0] }}
+                        </span>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-800">
+                        {{ doctor.profile.full_name if doctor.profile and doctor.profile.full_name else doctor.username }}
+                    </h3>
+                    <p class="text-gray-600">Bác sĩ</p>
+                </div>
+
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                        <p class="text-gray-900">{{ doctor.email }}</p>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Số điện thoại</label>
+                        <p class="text-gray-900">{{ doctor.phone }}</p>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Giới tính</label>
+                        <p class="text-gray-900">
+                            {% if doctor.profile.gender == 'male' %}Nam
+                            {% elif doctor.profile.gender == 'female' %}Nữ
+                            {% else %}Khác{% endif %}
+                        </p>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Ngày sinh</label>
+                        <p class="text-gray-900">
+                            {{ doctor.profile.dob.strftime('%d/%m/%Y') if doctor.profile.dob else 'Chưa cập nhật' }}
+                        </p>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Địa chỉ</label>
+                        <p class="text-gray-900">{{ doctor.profile.address or 'Chưa cập nhật' }}</p>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Chuyên khoa</label>
+                        <div class="flex flex-wrap gap-1">
+                            {% for specialty in doctor.doctor_specialties %}
+                                <span class="px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded-full">
+                                    {{ specialty.specialty.name }}
+                                </span>
+                            {% else %}
+                                <span class="text-gray-400">Chưa cập nhật</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Trạng thái</label>
+                        <span class="px-2 py-1 text-xs font-medium rounded-full 
+                            {% if doctor.is_active %}bg-green-100 text-green-800{% else %}bg-red-100 text-red-800{% endif %}">
+                            {{ 'Đang hoạt động' if doctor.is_active else 'Vô hiệu hóa' }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Lịch làm việc và Thống kê -->
+        <div class="lg:col-span-2">
+            <!-- Thống kê -->
+            <div class="bg-white rounded-lg shadow p-6 mb-6">
+                <h3 class="text-lg font-semibold text-gray-800 mb-4">Thống kê</h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="text-center p-4 bg-blue-50 rounded-lg">
+                        <div class="text-2xl font-bold text-blue-600">
+                            {{ appointment_stats.total_appointments or 0 }}
+                        </div>
+                        <div class="text-sm text-gray-600">Tổng cuộc hẹn</div>
+                    </div>
+                    <div class="text-center p-4 bg-green-50 rounded-lg">
+                        <div class="text-2xl font-bold text-green-600">
+                            {{ appointment_stats.completed_appointments or 0 }}
+                        </div>
+                        <div class="text-sm text-gray-600">Đã hoàn thành</div>
+                    </div>
+                    <div class="text-center p-4 bg-purple-50 rounded-lg">
+                        <div class="text-2xl font-bold text-purple-600">
+                            {{ (appointment_stats.total_appointments or 0) - (appointment_stats.completed_appointments or 0) }}
+                        </div>
+                        <div class="text-sm text-gray-600">Còn lại</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Lịch làm việc -->
+            <div class="bg-white rounded-lg shadow p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-semibold text-gray-800">Lịch làm việc</h3>
+                    <button onclick="openEditScheduleModal()"
+                            class="bg-blue-600 text-white px-3 py-1 rounded text-sm hover:bg-blue-700">
+                        Chỉnh sửa
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {% for day, hours in current_schedule.working_hours.items() if hours %}
+                    <div class="flex items-center justify-between p-3 bg-gray-50 rounded">
+                        <span class="font-medium">
+                            {% if day == 'mon' %}Thứ 2
+                            {% elif day == 'tue' %}Thứ 3
+                            {% elif day == 'wed' %}Thứ 4
+                            {% elif day == 'thu' %}Thứ 5
+                            {% elif day == 'fri' %}Thứ 6
+                            {% elif day == 'sat' %}Thứ 7
+                            {% elif day == 'sun' %}Chủ nhật{% endif %}
+                        </span>
+                        <span class="text-gray-600">{{ hours }}</span>
+                    </div>
+                    {% else %}
+                    <div class="col-span-2 text-center text-gray-500 py-4">
+                        Chưa có lịch làm việc
+                    </div>
+                    {% endfor %}
+                </div>
+
+                {% if current_schedule.days_off %}
+                <div class="mt-4">
+                    <h4 class="font-medium text-gray-700 mb-2">Ngày nghỉ</h4>
+                    <div class="flex flex-wrap gap-2">
+                        {% for day_off in current_schedule.days_off %}
+                        <span class="px-2 py-1 bg-red-100 text-red-800 text-xs rounded">
+                            {{ day_off }}
+                        </span>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal chỉnh sửa lịch làm việc -->
+<div id="scheduleModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full hidden">
+    <div class="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
+        <h3 class="text-lg font-medium text-gray-900 mb-4">Chỉnh sửa lịch làm việc</h3>
+        
+        <form id="scheduleForm">
+            <div class="space-y-4">
+                {% for day in ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] %}
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">
+                        {% if day == 'mon' %}Thứ 2
+                        {% elif day == 'tue' %}Thứ 3
+                        {% elif day == 'wed' %}Thứ 4
+                        {% elif day == 'thu' %}Thứ 5
+                        {% elif day == 'fri' %}Thứ 6
+                        {% elif day == 'sat' %}Thứ 7
+                        {% elif day == 'sun' %}Chủ nhật{% endif %}
+                    </label>
+                    <input type="text" name="{{ day }}" placeholder="VD: 08:00-17:00"
+                           value="{{ current_schedule.working_hours[day] if current_schedule.working_hours[day] else '' }}"
+                           class="w-full px-3 py-2 border border-gray-300 rounded-md">
+                </div>
+                {% endfor %}
+            </div>
+
+            <div class="flex justify-end space-x-3 mt-6">
+                <button type="button" onclick="closeScheduleModal()"
+                        class="px-4 py-2 bg-gray-300 text-gray-700 rounded-md hover:bg-gray-400">
+                    Hủy
+                </button>
+                <button type="submit"
+                        class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">
+                    Lưu
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function openEditScheduleModal() {
+    document.getElementById('scheduleModal').classList.remove('hidden');
+}
+
+function closeScheduleModal() {
+    document.getElementById('scheduleModal').classList.add('hidden');
+}
+
+document.getElementById('scheduleForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const formData = new FormData(this);
+    const workingHours = {};
+    
+    for (let [day, hours] of formData.entries()) {
+        workingHours[day] = hours;
+    }
+    
+    // Gửi request cập nhật lịch làm việc
+    fetch(`/admin/doctors/{{ doctor.id }}/schedule`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': document.querySelector('meta[name="csrf-token"]')?.content
+        },
+        body: JSON.stringify({ working_hours: workingHours })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('Cập nhật lịch làm việc thành công');
+            closeScheduleModal();
+            location.reload();
+        } else {
+            alert('Có lỗi xảy ra: ' + data.message);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Có lỗi xảy ra khi cập nhật lịch làm việc');
+    });
+});
+
+// Đóng modal khi click outside
+window.addEventListener('click', function(e) {
+    const modal = document.getElementById('scheduleModal');
+    if (e.target === modal) {
+        closeScheduleModal();
+    }
+});
+</script>
+{% endblock %}

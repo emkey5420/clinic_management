@@ -1,0 +1,229 @@
+{% extends "doctor/base.html" %}
+
+{% block title %}Bác sĩ - Chi tiết lịch hẹn{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-calendar-check"></i> Chi tiết lịch hẹn</h2>
+    <a href="{{ url_for('doctor.appointments') }}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> Quay lại
+    </a>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5>Thông tin lịch hẹn</h5>
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-md-4 fw-bold">Mã lịch hẹn:</div>
+                    <div class="col-md-8">{{ appointment.code }}</div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-4 fw-bold">Ngày:</div>
+                    <div class="col-md-8">{{ appointment.date.strftime('%d/%m/%Y') }}</div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-4 fw-bold">Thời gian:</div>
+                    <div class="col-md-8">{{ appointment.start_time.strftime('%H:%M') }} - {{
+                        appointment.end_time.strftime('%H:%M') }}
+                    </div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-4 fw-bold">Trạng thái:</div>
+                    <div class="col-md-8">
+                        <span class="badge 
+                            {% if appointment.status == 'completed' %}bg-success
+                            {% elif appointment.status == 'confirmed' %}bg-primary
+                            {% elif appointment.status == 'pending' %}bg-warning
+                            {% elif appointment.status == 'cancelled' %}bg-danger
+                            {% else %}bg-secondary{% endif %}">
+                            {{ 'Đã hoàn thành' if appointment.status =='completed' else 'Đã xác nhận' if appointment.status =='confirmed'
+                                else 'Chờ xác nhận' if appointment.status =='pending' else 'Đã hủy' if appointment.status =='cancelled'}}
+                        </span>
+                    </div>
+                </div>
+                {% if appointment.status == 'cancelled' %}
+                <div class="row mb-3">
+                    <div class="col-md-4 fw-bold">Lý do hủy:</div>
+                    <div class="col-md-8">{{ appointment.cancel_reason or '---' }}</div>
+                </div>
+                {% endif %}
+
+                <div class="row mb-3">
+                    <div class="col-md-4 fw-bold">Lời nhắn:</div>
+                    <div class="col-md-8">{{ appointment.patient_note or '---' }}</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Thông tin bệnh nhân -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5>Thông tin bệnh nhân</h5>
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-md-4 fw-bold">Họ tên:</div>
+                    <div class="col-md-8">{{ appointment.patient.full_name }}</div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-4 fw-bold">Giới tính:</div>
+                    <div class="col-md-8">{% if appointment.patient.gender == 'male' %}Nam{% elif
+                        appointment.patient.gender == 'female' %}Nữ{% else %}Khác{% endif %}
+                    </div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-4 fw-bold">Ngày sinh:</div>
+                    <div class="col-md-8">{{ appointment.patient.dob.strftime('%d/%m/%Y') if appointment.patient.dob
+                        else '---' }}
+                    </div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-4 fw-bold">Số điện thoại:</div>
+                    <div class="col-md-8">{{ appointment.patient.phone }}</div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-4 fw-bold">Địa chỉ:</div>
+                    <div class="col-md-8">{{ appointment.patient.address or '---' }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5>Hành động</h5>
+            </div>
+            <div class="card-body">
+                {% if appointment.status == 'pending' %}
+                <form method="POST" action="{{ url_for('doctor.confirm_appointment', appointment_id=appointment.id) }}"
+                      class="mb-3">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-check-circle"></i> Xác nhận lịch hẹn
+                    </button>
+                </form>
+
+                <button class="btn btn-outline-danger w-100" data-bs-toggle="modal" data-bs-target="#cancelModal">
+                    <i class="bi bi-x-circle"></i> Hủy lịch hẹn
+                </button>
+
+                <!-- Cancel Modal -->
+                <div class="modal fade" id="cancelModal" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">Xác nhận hủy lịch hẹn</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"
+                                        aria-label="Close"></button>
+                            </div>
+                            <form method="POST"
+                                  action="{{ url_for('doctor.cancel_appointment', appointment_id=appointment.id) }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                                <div class="modal-body">
+                                    <div class="mb-3">
+                                        <label for="cancelReason" class="form-label">Lý do hủy</label>
+                                        <textarea class="form-control" id="cancelReason" name="reason" rows="3"
+                                                  required></textarea>
+                                    </div>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng
+                                    </button>
+                                    <button type="submit" class="btn btn-danger">Xác nhận hủy</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                {% elif appointment.status == 'confirmed' %}
+                <!-- Nút mở modal bắt đầu khám -->
+                <button type="button" class="btn btn-success w-100 mb-3" data-bs-toggle="modal"
+                        data-bs-target="#startExamModal">
+                    <i class="bi bi-file-earmark-medical"></i> Bắt đầu khám
+                </button>
+
+                <!-- Modal xác nhận bắt đầu khám -->
+                <div class="modal fade" id="startExamModal" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title"><i class="bi bi-question-circle"></i> Xác nhận bắt đầu khám</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"
+                                        aria-label="Đóng"></button>
+                            </div>
+                            <div class="modal-body">
+                                Bạn có chắc chắn muốn bắt đầu khám cho bệnh nhân
+                                <strong>{{ appointment.patient.full_name }}</strong>?
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                                <a href="{{ url_for('doctor.create_medical_record', appointment_id=appointment.id) }}"
+                                   class="btn btn-primary">
+                                    Xác nhận
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <button class="btn btn-outline-danger w-100" data-bs-toggle="modal" data-bs-target="#cancelModal">
+                    <i class="bi bi-x-circle"></i> Hủy lịch hẹn
+                </button>
+
+                <!-- Cancel Modal -->
+                <div class="modal fade" id="cancelModal" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">Xác nhận hủy lịch hẹn</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"
+                                        aria-label="Close"></button>
+                            </div>
+                            <form method="POST"
+                                  action="{{ url_for('doctor.cancel_appointment', appointment_id=appointment.id) }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                                <div class="modal-body">
+                                    <div class="mb-3">
+                                        <label for="cancelReason" class="form-label">Lý do hủy</label>
+                                        <textarea class="form-control" id="cancelReason" name="reason" rows="3"
+                                                  required></textarea>
+                                    </div>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng
+                                    </button>
+                                    <button type="submit" class="btn btn-danger">Xác nhận hủy</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                {% if appointment.medical_record %}
+                <a href="{{ url_for('doctor.medical_record_detail', record_id=appointment.medical_record.id) }}"
+                   class="btn btn-info w-100 mt-3">
+                    <i class="bi bi-file-text"></i> Xem hồ sơ khám
+                </a>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Thông tin phòng khám -->
+        <div class="card">
+            <div class="card-header">
+                <h5>Thông tin phòng khám</h5>
+            </div>
+            <div class="card-body">
+                <h6>{{ appointment.clinic.name }}</h6>
+                <p class="mb-1"><i class="bi bi-geo-alt"></i> {{ appointment.clinic.address }}</p>
+                <p class="mb-1"><i class="bi bi-telephone"></i> {{ appointment.clinic.phone }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

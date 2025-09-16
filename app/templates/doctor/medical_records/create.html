@@ -1,0 +1,656 @@
+{% extends "doctor/base.html" %}
+
+{% block title %}Bác sĩ - Tạo hồ sơ bệnh án{% endblock %}
+
+{% block extra_css %}
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet"/>
+<style>
+    .medicine-item {
+        background: #f8f9fa;
+        padding: 15px;
+        margin-bottom: 15px;
+        border-radius: 5px;
+    }
+    .time-checkboxes {
+        display: flex;
+        gap: 15px;
+    }
+    .patient-info-section {
+        padding: 15px;
+        border-radius: 5px;
+        margin-bottom: 20px;
+    }
+    .tab-content {
+        padding: 15px 0;
+    }
+    .select2-container--default .select2-selection--single {
+        height: 38px;
+        padding: 5px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-file-earmark-medical"></i>
+        {% if appointment %}Tạo hồ sơ từ lịch hẹn{% else %}Tạo hồ sơ mới{% endif %}
+    </h2>
+    <a href="{% if appointment %}{{ url_for('doctor.appointment_detail', appointment_id=appointment.id) }}{% else %}{{ url_for('doctor.dashboard') }}{% endif %}"
+       class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> Quay lại
+    </a>
+</div>
+
+
+<form id="medicalForm" method="POST"
+      action="{{ url_for('doctor.create_medical_record',
+              appointment_id=appointment.id if appointment else None,
+              patient_id=patient.id if patient else None) }}"
+      novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+    <!-- Phần thông tin bệnh nhân -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5>Thông tin bệnh nhân</h5>
+        </div>
+        <div class="card-body">
+            {% if appointment or patient or request.args.get('patient_id') %}
+            <!-- Hiển thị thông tin bệnh nhân đã chọn -->
+            {% set current_patient = patient or (appointment.patient if appointment else
+            PatientProfile.query.get(request.args.get('patient_id'))) %}
+            <div class="patient-info-section">
+                <input type="hidden" name="patient_id" value="{{ current_patient.id }}">
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Họ tên</label>
+                        <input type="text" class="form-control" name="full_name"
+                               value="{{ current_patient.full_name }}" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Giới tính</label>
+                        <select class="form-select" name="gender" required>
+                            <option value="male" {% if current_patient.gender==
+                            'male' %}selected{% endif %}>Nam</option>
+                            <option value="female" {% if current_patient.gender==
+                            'female' %}selected{% endif %}>Nữ</option>
+                            <option value="other" {% if current_patient.gender==
+                            'other' %}selected{% endif %}>Khác</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Ngày sinh</label>
+                        <input type="date" class="form-control" name="dob"
+                               value="{{ current_patient.dob.strftime('%Y-%m-%d') if current_patient.dob else '' }}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Số điện thoại</label>
+                        <input type="text" class="form-control" name="phone"
+                               value="{{ current_patient.phone }}" required>
+                    </div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Email</label>
+                        <input type="email" class="form-control" name="email"
+                               value="{{ current_patient.email or '' }}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Địa chỉ</label>
+                        <input type="text" class="form-control" name="address"
+                               value="{{ current_patient.address or '' }}">
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <!-- Form chọn/thêm bệnh nhân mới -->
+            <ul class="nav nav-tabs" id="patientTab" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="existing-tab" data-bs-toggle="tab" data-bs-target="#existing"
+                            type="button">
+                        Chọn bệnh nhân có sẵn
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="new-tab" data-bs-toggle="tab" data-bs-target="#new" type="button">
+                        Thêm bệnh nhân mới
+                    </button>
+                </li>
+            </ul>
+
+            <div class="tab-content" id="patientTabContent">
+                <div class="tab-pane fade show active" id="existing" role="tabpanel">
+                    {% if recent_patients %}
+                    <div class="mb-3">
+                        <label class="form-label">Chọn bệnh nhân</label>
+                        <select class="form-select select2" name="existing_patient" required>
+                            <option value="">-- Chọn bệnh nhân --</option>
+                            {% for p in recent_patients %}
+                            <option value="{{ p.id }}"
+                                    data-full_name="{{ p.full_name }}"
+                                    data-gender="{{ p.gender }}"
+                                    data-dob="{{ p.dob.strftime('%Y-%m-%d') if p.dob else '' }}"
+                                    data-phone="{{ p.phone }}"
+                                    data-email="{{ p.email or '' }}"
+                                    data-address="{{ p.address or '' }}">
+                                {{ p.full_name }} - {{ p.phone }} - {{ p.dob.strftime('%d/%m/%Y') if p.dob else '' }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <input type="hidden" name="patient_id" id="patient_id_input">
+                    </div>
+                    {% else %}
+                    <div class="alert alert-info">Không có bệnh nhân gần đây</div>
+                    {% endif %}
+                </div>
+
+                <div class="tab-pane fade" id="new" role="tabpanel">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="patient_name" class="form-label">Họ tên <span
+                                    class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="patient_name" name="patient_name" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="patient_gender" class="form-label">Giới tính <span class="text-danger">*</span></label>
+                            <select class="form-select" id="patient_gender" name="patient_gender" required>
+                                <option value="">-- Chọn giới tính --</option>
+                                <option value="male">Nam</option>
+                                <option value="female">Nữ</option>
+                                <option value="other">Khác</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="patient_dob" class="form-label">Ngày sinh</label>
+                            <input type="date" class="form-control" id="patient_dob" name="patient_dob">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="patient_phone" class="form-label">Số điện thoại <span
+                                    class="text-danger">*</span></label>
+                            <input type="tel" class="form-control" id="patient_phone" name="patient_phone" required>
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="patient_email" class="form-label">Email</label>
+                            <input type="email" class="form-control" id="patient_email" name="patient_email">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="patient_address" class="form-label">Địa chỉ</label>
+                            <input type="text" class="form-control" id="patient_address" name="patient_address">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Phần thông tin khám bệnh -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5>Thông tin khám bệnh</h5>
+        </div>
+        <div class="card-body">
+            <div class="row mb-3">
+                <div class="col-md-4">
+                    <label for="symptoms" class="form-label">Triệu chứng <span class="text-danger">*</span></label>
+                    <textarea class="form-control" id="symptoms" name="symptoms" rows="3" required></textarea>
+                </div>
+                <div class="col-md-4">
+                    <label for="diagnosis" class="form-label">Chẩn đoán <span class="text-danger">*</span></label>
+                    <textarea class="form-control" id="diagnosis" name="diagnosis" rows="3" required></textarea>
+                </div>
+                <div class="col-md-4">
+                    <label for="treatment_plan" class="form-label">Kế hoạch điều trị</label>
+                    <textarea class="form-control" id="treatment_plan" name="treatment_plan" rows="3"></textarea>
+                </div>
+            </div>
+
+            <div class="row mb-3">
+                <div class="col-md-12">
+                    <label for="notes" class="form-label">Ghi chú</label>
+                    <textarea class="form-control" id="notes" name="notes" rows="3"></textarea>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Thông số sức khỏe -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5>Thông số sức khỏe</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-3 mb-3">
+                    <label for="weight" class="form-label">Cân nặng (kg)</label>
+                    <input type="number" step="0.1" class="form-control" id="weight" name="weight">
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label for="height" class="form-label">Chiều cao (cm)</label>
+                    <input type="number" step="0.1" class="form-control" id="height" name="height">
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label for="blood_pressure" class="form-label">Huyết áp (mmHg)</label>
+                    <input type="text" class="form-control" id="blood_pressure" name="blood_pressure">
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label for="temperature" class="form-label">Nhiệt độ (°C)</label>
+                    <input type="number" step="0.1" class="form-control" id="temperature" name="temperature">
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label for="pulse" class="form-label">Mạch (lần/phút)</label>
+                    <input type="number" class="form-control" id="pulse" name="pulse">
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Đơn thuốc -->
+    <div class="card mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5>Đơn thuốc</h5>
+            <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" id="hasPrescription" name="has_prescription"
+                       value="yes">
+                <label class="form-check-label" for="hasPrescription">Kê đơn thuốc</label>
+            </div>
+        </div>
+        <div class="card-body" id="prescriptionSection">
+            <div class="row mb-3">
+                <div class="col-md-4">
+                    <label for="prescription_days" class="form-label">Số ngày dùng thuốc</label>
+                    <input type="number" class="form-control" id="prescription_days" name="prescription_days" value="1"
+                           min="1">
+                </div>
+
+                <div class="col-md-8">
+                    <label for="prescription_note" class="form-label">Lời dặn của bác sĩ</label>
+                    <textarea class="form-control" id="prescription_note" name="prescription_note" rows="1"></textarea>
+                </div>
+
+            </div>
+
+            <div id="medicineItems">
+                <!-- Medicine item template -->
+                <div class="medicine-item" id="medicineItem_0">
+                    <div class="row mb-3">
+                        <div class="col-md-8">
+                            <label class="form-label">Thuốc</label>
+                            <select class="form-control medicine-select select2" name="medicine_id_0" required>
+                                <option value="">Chọn thuốc</option>
+                                {% for med in medicines %}
+                                <option value="{{ med.id }}">{{ med.name }} ({{ med.code }}) - {{ med.unit }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Số lượng</label>
+                            <input type="number" class="form-control" name="quantity_0" min="1" value="1" required>
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-3">
+                            <label class="form-label">Liều sáng</label>
+                            <input type="text" class="form-control" name="morning_dose_0" placeholder="Ví dụ: 1 viên">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Liều trưa</label>
+                            <input type="text" class="form-control" name="afternoon_dose_0" placeholder="Ví dụ: 1 viên">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Liều chiều</label>
+                            <input type="text" class="form-control" name="evening_dose_0" placeholder="Ví dụ: 1 viên">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Liều tối</label>
+                            <input type="text" class="form-control" name="night_dose_0" placeholder="Ví dụ: 1 viên">
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-12">
+                            <label class="form-label">Hướng dẫn</label>
+                            <textarea class="form-control" name="instructions_0" rows="3"></textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <button type="button" id="addMedicine" class="btn btn-outline-primary mt-3">
+                <i class="bi bi-plus-circle"></i> Thêm thuốc
+            </button>
+        </div>
+    </div>
+
+    <div class="d-grid gap-2">
+        <button type="button" class="btn btn-primary btn-lg" data-bs-toggle="modal" data-bs-target="#confirmSaveModal">
+            <i class="bi bi-save"></i> Lưu hồ sơ
+        </button>
+    </div>
+
+</form>
+
+<!-- Modal Xác nhận lưu hồ sơ -->
+<div class="modal fade" id="confirmSaveModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Xác nhận lưu hồ sơ</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"
+                        aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body">
+                Bạn có chắc chắn muốn lưu hồ sơ bệnh án này không?
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                <button type="submit" class="btn btn-primary" form="medicalForm">
+                    Xác nhận lưu
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- Medicine item template (hidden) -->
+<div id="medicineTemplate" class="d-none">
+    <div class="medicine-item" id="medicineItem_{index}">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h6>Thuốc #{indexPlus1}</h6>
+            <button type="button" class="btn btn-sm btn-outline-danger remove-medicine">
+                <i class="bi bi-trash"></i> Xóa
+            </button>
+        </div>
+        <div class="row mb-3">
+            <div class="col-md-8">
+                <label class="form-label">Thuốc</label>
+                <select class="form-control medicine-select select2" name="medicine_id_{index}" required>
+                    <option value="">Chọn thuốc</option>
+                    {% for med in medicines %}
+                    <option value="{{ med.id }}">{{ med.name }} ({{ med.code }}) - {{ med.unit }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Số lượng</label>
+                <input type="number" class="form-control" name="quantity_{index}" min="1" value="1" required>
+            </div>
+        </div>
+        <div class="row mb-3">
+            <div class="col-md-3">
+                <label class="form-label">Liều sáng</label>
+                <input type="text" class="form-control" name="morning_dose_{index}" placeholder="Ví dụ: 1 viên">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Liều trưa</label>
+                <input type="text" class="form-control" name="afternoon_dose_{index}" placeholder="Ví dụ: 1 viên">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Liều chiều</label>
+                <input type="text" class="form-control" name="evening_dose_{index}" placeholder="Ví dụ: 1 viên">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Liều tối</label>
+                <input type="text" class="form-control" name="night_dose_{index}" placeholder="Ví dụ: 1 viên">
+            </div>
+
+        </div>
+        <div class="row mb-3">
+            <div class="col-md-12">
+                <label class="form-label">Hướng dẫn</label>
+                <textarea class="form-control" name="instructions_{index}" rows="3"></textarea>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+<script>
+    $(function() {
+
+
+    $(document).on('change', 'select[name="existing_patient"]', function() {
+        const selectedOption = $(this).find('option:selected');
+        if (selectedOption.val()) {
+            // Điền thông tin từ data attributes
+            $('input[name="full_name"]').val(selectedOption.data('full_name'));
+            $('select[name="gender"]').val(selectedOption.data('gender')).trigger('change');
+            $('input[name="dob"]').val(selectedOption.data('dob'));
+            $('input[name="phone"]').val(selectedOption.data('phone'));
+            $('input[name="email"]').val(selectedOption.data('email') || '');
+            $('input[name="address"]').val(selectedOption.data('address') || '');
+
+            // Đặt patient_id
+            $('#patient_id_input').val(selectedOption.val());
+        }
+    });
+
+
+    $(document).ready(function() {
+        // Khi chuyển tab
+        $('button[data-bs-toggle="tab"]').on('shown.bs.tab', function (e) {
+            const target = $(e.target).attr('href');
+
+            // Nếu là tab thêm mới, xóa giá trị patient_id
+            if (target === '#new') {
+                $('#patient_id_input').val('');
+            }
+        });
+    });
+
+    $(document).ready(function() {
+        // Khi form được submit
+        $('#medicalForm').submit(function() {
+            // Đảm bảo patient_id được gửi đi
+            if ($('#new').hasClass('active')) {
+                // Nếu là tab thêm mới, xóa patient_id từ dropdown nếu có
+                $('input[name="existing_patient"]').val('');
+            } else {
+                // Nếu là tab chọn bệnh nhân có sẵn, đảm bảo patient_id được set
+                const selectedPatient = $('select[name="existing_patient"]').val();
+                if (selectedPatient) {
+                    $('#patient_id_input').val(selectedPatient);
+                }
+            }
+        });
+    });
+
+
+        // Init Select2 cho mọi select2 trên form (bao gồm medicine-select)
+        function initSelect2($scope) {
+            $scope.find('.select2').each(function() {
+                const $s = $(this);
+                if ($s.data('select2')) return; // đã init
+                $s.select2({
+                    placeholder: "Tìm kiếm...",
+                    allowClear: true,
+                    width: '100%'
+                });
+            });
+        }
+        initSelect2($(document));
+
+        // Khi select2 thay đổi, gỡ class lỗi trên container
+        $(document).on('select2:select select2:unselect', '.medicine-select', function() {
+            const $sel = $(this);
+            const $container = findSelect2Container($sel);
+            $container.removeClass('is-invalid');
+            $sel.closest('.form-group, .row').find('label').removeClass('text-danger');
+        });
+
+        // Tìm container Select2 an toàn
+        function findSelect2Container($select) {
+            let $c = $select.next('.select2-container');
+            if ($c.length) return $c;
+            $c = $select.closest('.col-md-8, .form-group, .form-control').find('.select2-container').first();
+            if ($c.length) return $c;
+            return $select.parent().find('.select2-container').first();
+        }
+
+        // Toggle prescription section
+        $('#hasPrescription').change(function() {
+            const isChecked = $(this).is(':checked');
+            $('#prescriptionSection').toggle(isChecked)
+                .find('[required]').prop('required', isChecked);
+            if (!isChecked) {
+                $('#prescriptionSection .is-invalid').removeClass('is-invalid');
+                $('#prescriptionSection .text-danger').removeClass('text-danger');
+            }
+        }).trigger('change');
+
+        // Add medicine
+        let medicineIndex = 1;
+        $('#addMedicine').click(function() {
+            const template = $('#medicineTemplate').html()
+                .replace(/{index}/g, medicineIndex)
+                .replace(/{indexPlus1}/g, medicineIndex + 1);
+            const $new = $(template);
+
+            // Đảm bảo không có select2 container cũ
+            $new.find('.medicine-select').removeAttr('data-select2-id').removeClass('select2-hidden-accessible');
+            $new.find('.select2-container').remove(); // Xóa nếu có container thừa
+
+            $('#medicineItems').append($new);
+
+            // Init lại select2 cho select mới
+            initSelect2($new);
+
+            medicineIndex++;
+        });
+
+        // Remove medicine
+        $(document).on('click', '.remove-medicine', function() {
+            $(this).closest('.medicine-item').remove();
+        });
+
+        // Validate medicine items (only visible ones)
+        function validateMedicineItems() {
+            let ok = true;
+            $('.medicine-item:visible').each(function() {
+                const $item = $(this);
+                const $sel = $item.find('.medicine-select').first();
+                const $qty = $item.find('[name^="quantity_"]').first();
+
+                // Nếu select không tồn tại, bỏ qua item
+                if (!$sel.length) return;
+
+                const selVal = $sel.val();
+                const qtyVal = $qty.length ? $qty.val() : '';
+
+                // Nếu tất cả rỗng -> bỏ qua (không validate)
+                if ((!selVal || (Array.isArray(selVal) ? selVal.length === 0 : String(selVal).trim() === '')) &&
+                    (!qtyVal || String(qtyVal).trim() === '')) {
+                    // item rỗng, remove to avoid future false-positive
+                    $item.remove();
+                    return;
+                }
+
+                // Validate select (medicine)
+                if (!selVal || (Array.isArray(selVal) ? selVal.length === 0 : String(selVal).trim() === '')) {
+                    const $container = findSelect2Container($sel);
+                    $container.addClass('is-invalid');
+                    ok = false;
+                } else {
+                    findSelect2Container($sel).removeClass('is-invalid');
+                }
+
+                // Validate quantity
+                if ($qty.length && (!qtyVal || parseFloat(qtyVal) <= 0 || isNaN(parseFloat(qtyVal)))) {
+                    $qty.addClass('is-invalid');
+                    ok = false;
+                } else if ($qty.length) {
+                    $qty.removeClass('is-invalid');
+                }
+            });
+            return ok;
+        }
+
+
+        let formSubmitting = false;
+        // Form submit
+        $('form').submit(function(e) {
+            // remove old markers
+            $('.is-invalid').removeClass('is-invalid');
+            $('.text-danger').removeClass('text-danger');
+
+            let ok = true;
+
+            // Validate non-medicine required fields (visible only)
+            $('[required]').not('.medicine-select').filter(function() {
+                return $(this).is(':visible');
+            }).each(function() {
+                const $el = $(this);
+                // Bỏ qua validation cho trường existing_patient nếu không hiển thị
+                if ($el.attr('name') === 'existing_patient' && !$el.closest('.tab-pane').hasClass('active')) {
+                    return;
+                }
+                const isCheck = $el.is(':checkbox') || $el.is(':radio');
+                const val = isCheck ? $el.is(':checked') : $el.val();
+                if (!val || (typeof val === 'string' && val.trim() === '')) {
+                    $el.addClass('is-invalid');
+                    $el.closest('.form-group, .row').find('label').addClass('text-danger');
+                    ok = false;
+                }
+            });
+
+            // If prescription enabled validate medicines
+            if ($('#hasPrescription').is(':checked')) {
+                ok = validateMedicineItems() && ok;
+            } else {
+                // remove any leftover medicine-item placeholders if prescription not checked
+                $('.medicine-item').each(function() {
+                    const $item = $(this);
+                    const $sel = $item.find('.medicine-select').first();
+                    const $qty = $item.find('[name^="quantity_"]').first();
+                    if (!$sel.length) return;
+                    if ((!$sel.val() || String($sel.val()).trim() === '') &&
+                        (!$qty.length || !$qty.val() || String($qty.val()).trim() === '')) {
+                        $item.remove();
+                    }
+                });
+            }
+
+            if (!ok) {
+                e.preventDefault();
+                const $first = $('.is-invalid').first();
+                if ($first.length && $first.offset()) {
+                    $('html,body').animate({ scrollTop: $first.offset().top - 100 }, 300);
+                }
+                alert('Vui lòng kiểm tra lại các trường thông tin bắt buộc');
+            }
+        });
+
+        // Cleanup on input/select change
+        $(document).on('input change keyup', 'input, select, textarea', function() {
+            const $el = $(this);
+            if ($el.hasClass('select2-hidden-accessible')) {
+                findSelect2Container($el).removeClass('is-invalid');
+                $el.closest('.form-group, .row').find('label').removeClass('text-danger');
+                return;
+            }
+            if ($el.val() && (typeof $el.val() !== 'string' || $el.val().trim() !== '')) {
+                $el.removeClass('is-invalid');
+                $el.closest('.form-group, .row').find('label').removeClass('text-danger');
+            }
+        });
+    });
+</script>
+
+<style>
+    .is-invalid,
+    .select2-container.is-invalid { border-color: #dc3545 !important; }
+    .select2-container.is-invalid .select2-selection { border-color: #dc3545; }
+    .text-danger { color: #dc3545 !important; }
+</style>
+{% endblock %}

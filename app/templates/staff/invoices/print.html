@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hóa đơn #{{ invoice.code }}</title>
+    <style>
+        body {
+            font-family: 'DejaVu Sans', Arial, sans-serif;
+            font-size: 14px;
+            padding: 20px;
+        }
+        .invoice-header {
+            text-align: center;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #000;
+            padding-bottom: 10px;
+        }
+        .invoice-title {
+            font-size: 24px;
+            font-weight: bold;
+        }
+        .invoice-info {
+            margin-bottom: 20px;
+        }
+        .invoice-info table {
+            width: 100%;
+        }
+        .invoice-details {
+            margin-bottom: 20px;
+        }
+        .invoice-details table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .invoice-details th, .invoice-details td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+        .invoice-details th {
+            background-color: #f2f2f2;
+        }
+        .invoice-total {
+            margin-top: 20px;
+            text-align: right;
+        }
+        .text-right {
+            text-align: right;
+        }
+        .text-center {
+            text-align: center;
+        }
+        .signature {
+            margin-top: 50px;
+        }
+        .signature div {
+            width: 200px;
+            display: inline-block;
+            text-align: center;
+        }
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            body {
+                padding: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="invoice-header">
+            <div class="invoice-title">PHÒNG KHÁM ĐA KHOA MEDICARE</div>
+            <div>Địa chỉ: 123 Đường ABC, Quận XYZ, TP.HCM</div>
+            <div>Điện thoại: 0123 456 789 - Email: info@medicare.com</div>
+        </div>
+
+        <!-- Invoice Info -->
+        <div class="invoice-info">
+            <table>
+                <tr>
+                    <td width="50%">
+                        <strong>Mã hóa đơn:</strong> {{ invoice.code }}<br>
+                        <strong>Ngày tạo:</strong> {{ invoice.created_at.strftime('%d/%m/%Y %H:%M') }}<br>
+                        <strong>Nhân viên:</strong> {{ current_user.profile.full_name }}
+                    </td>
+                    <td width="50%">
+                        <strong>Bệnh nhân:</strong>
+                        {% if invoice.record.patient %}
+                            {{ invoice.record.patient.full_name }}
+                        {% else %}
+                            Không có thông tin
+                        {% endif %}<br>
+                        <strong>Bác sĩ:</strong> {{ invoice.record.doctor.profile.full_name }}
+                    </td>
+                </tr>
+            </table>
+        </div>
+
+        <!-- Invoice Details -->
+        <div class="invoice-details">
+            <table>
+                <thead>
+                    <tr>
+                        <th>STT</th>
+                        <th>Dịch vụ/Thuốc</th>
+                        <th class="text-right">Đơn giá</th>
+                        <th class="text-center">SL</th>
+                        <th class="text-right">Thành tiền</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for detail in invoice.details %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td>
+                            {% if detail.service %}
+                                {{ detail.service.name }}
+                            {% else %}
+                                {{ detail.medicine.name }} ({{ detail.medicine.unit }})
+                            {% endif %}
+                            {% if detail.note %}
+                                <div class="text-muted">{{ detail.note }}</div>
+                            {% endif %}
+                        </td>
+                        <td class="text-right">{{ "{:,.0f}".format(detail.unit_price) }}</td>
+                        <td class="text-center">{{ detail.quantity }}</td>
+                        <td class="text-right">{{ "{:,.0f}".format(detail.unit_price * detail.quantity) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Invoice Total -->
+        <div class="invoice-total">
+            <table style="width: 300px; margin-left: auto;">
+                <tr>
+                    <td><strong>Tổng cộng:</strong></td>
+                    <td class="text-right">{{ "{:,.0f}".format(invoice.total_amount) }} VND</td>
+                </tr>
+                {% if invoice.discount > 0 %}
+                <tr>
+                    <td><strong>Giảm giá:</strong></td>
+                    <td class="text-right">-{{ "{:,.0f}".format(invoice.discount) }} VND</td>
+                </tr>
+                {% endif %}
+                <tr>
+                    <td><strong>Đã thanh toán:</strong></td>
+                    <td class="text-right">{{ "{:,.0f}".format(invoice.paid_amount) }} VND</td>
+                </tr>
+                <tr>
+                    <td><strong>Còn lại:</strong></td>
+                    <td class="text-right">{{ "{:,.0f}".format(invoice.total_amount - invoice.paid_amount - invoice.discount) }} VND</td>
+                </tr>
+                {% if invoice.payment_status == 'paid' %}
+                <tr>
+                    <td colspan="2" class="text-center">
+                        <strong style="color: green;">ĐÃ THANH TOÁN ĐỦ</strong>
+                    </td>
+                </tr>
+                {% endif %}
+            </table>
+        </div>
+
+        <!-- Signature -->
+        <div class="signature">
+            <div style="float: right;">
+                <p>Ngày {{ invoice.created_at.strftime('%d') }} tháng {{ invoice.created_at.strftime('%m') }} năm {{ invoice.created_at.strftime('%Y') }}</p>
+                <p><strong>NHÂN VIÊN THU NGÂN</strong></p>
+                <p>(Ký, ghi rõ họ tên)</p>
+                <p style="margin-top: 50px;">{{ current_user.profile.full_name }}</p>
+            </div>
+        </div>
+
+        <!-- Print Button -->
+        <div class="no-print" style="margin-top: 20px; text-align: center;">
+            <button onclick="window.print()" class="btn btn-primary">
+                <i class="bi bi-printer"></i> In hóa đơn
+            </button>
+            <button onclick="window.close()" class="btn btn-secondary">
+                <i class="bi bi-x"></i> Đóng
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Tự động in khi mở trang
+        window.onload = function() {
+            setTimeout(function() {
+                window.print();
+            }, 500);
+        };
+    </script>
+</body>
+</html>
